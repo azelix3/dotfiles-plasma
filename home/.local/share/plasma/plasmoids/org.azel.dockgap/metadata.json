@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "azel" }],
+        "Category": "Windows and Tasks",
+        "Description": "A small fixed gap for the dock",
+        "Icon": "distribute-horizontal-x",
+        "Id": "org.azel.dockgap",
+        "License": "GPL-2.0+",
+        "Name": "Dock Gap",
+        "Version": "1.0",
+        "FormFactors": ["panel"]
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

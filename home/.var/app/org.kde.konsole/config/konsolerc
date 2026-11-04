@@ -1,0 +1,24 @@
+[Desktop Entry]
+DefaultProfile=TransNight.profile
+
+[General]
+ConfigVersion=1
+
+[KonsoleWindow]
+ShowMenuBarByDefault=false
+
+[MainWindow][Toolbar sessionToolbar]
+Hidden=true
+
+[Notification Messages]
+CloseAllEmptyTabs=true
+CloseAllTabs=true
+
+[TabBar]
+CloseTabButton=None
+CloseTabOnMiddleMouseButton=true
+NewTabButton=false
+TabBarVisibility=ShowTabBarWhenNeeded
+
+[UiSettings]
+ColorScheme=

@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "zoe" }],
+        "Category": "Utilities",
+        "Description": "Liquid glass desktop widget to ask Claude a question",
+        "Icon": "dialog-question-symbolic",
+        "Id": "org.zoe.askclaude",
+        "License": "GPL-2.0+",
+        "Name": "Ask Claude",
+        "Version": "1.0",
+        "FormFactors": ["desktop"]
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

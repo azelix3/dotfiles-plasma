@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "macOS-style zoom and fade for the Application Dashboard (Launchpad)",
+        "EnabledByDefault": true,
+        "Id": "launchpad",
+        "License": "GPL",
+        "Name": "Launchpad Animation"
+    },
+    "X-KDE-Ordering": 50,
+    "X-Plasma-API": "javascript"
+}

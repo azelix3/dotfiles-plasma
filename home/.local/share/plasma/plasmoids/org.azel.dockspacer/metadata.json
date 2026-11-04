@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "azel" }],
+        "Category": "Windows and Tasks",
+        "Description": "Flexible dock spacer that pins apps dropped on it to the dock's task manager",
+        "Icon": "distribute-horizontal-x",
+        "Id": "org.azel.dockspacer",
+        "License": "GPL-2.0+",
+        "Name": "Dock Drop Spacer",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

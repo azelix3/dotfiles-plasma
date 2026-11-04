@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# Writes Wallpaper.qml for the Arch Blur Splash so it shows the current
+# desktop wallpaper (image or plain color) of the screen-0 desktop.
+import configparser, json, os, re
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+HOME = Path.home()
+APPLETSRC = HOME / ".config/plasma-org.kde.plasma.desktop-appletsrc"
+OUT = HOME / ".local/share/plasma/look-and-feel/org.azel.archsplash/contents/splash/Wallpaper.qml"
+IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".jxl", ".bmp")
+
+
+def read_rc(path):
+    cp = configparser.RawConfigParser(strict=False, interpolation=None)
+    cp.optionxform = str
+    cp.read(path)
+    return cp
+
+
+def desktop_containment(cp):
+    best = None
+    for sec in cp.sections():
+        m = re.fullmatch(r"\[?Containments\]\[(\d+)", sec)
+        if not m:
+            continue
+        s = cp[sec]
+        if s.get("plugin", "") in ("org.kde.panel", "org.kde.plasma.private.systemtray"):
+            continue
+        if "wallpaperplugin" not in s:
+            continue
+        if s.get("lastScreen", "0") == "0" and (best is None or s.get("activityId")):
+            best = sec
+    return best
+
+
+def resolve_image(value):
+    p = Path(unquote(urlparse(value).path) if value.startswith("file:") else value)
+    if p.is_file():
+        return p
+    if p.is_dir():
+        for sub in ("contents/images_dark", "contents/images"):
+            d = p / sub
+            if d.is_dir():
+                imgs = [f for f in d.iterdir() if f.suffix.lower() in IMG_EXT]
+                def area(f):
+                    m = re.match(r"(\d+)x(\d+)", f.stem)
+                    return int(m[1]) * int(m[2]) if m else 0
+                if imgs:
+                    return max(imgs, key=area)
+    return None
+
+
+def main():
+    cp = read_rc(APPLETSRC)
+    sec = desktop_containment(cp)
+    qml = 'import QtQuick\nRectangle { color: "black" }\n'
+    if sec:
+        plugin = cp[sec].get("wallpaperplugin", "")
+        gen = f"{sec}][Wallpaper][{plugin}][General"
+        g = cp[gen] if cp.has_section(gen) else {}
+        if plugin == "org.kde.color":
+            rgb = [int(x) for x in g.get("Color", "0,0,0").split(",")[:3]]
+            qml = 'import QtQuick\nRectangle { color: "#%02x%02x%02x" }\n' % tuple(rgb)
+        elif "Image" in g:
+            img = resolve_image(g["Image"])
+            if img:
+                qml = ("import QtQuick\nImage {\n    source: %s\n"
+                       "    fillMode: Image.PreserveAspectCrop\n"
+                       "    sourceSize.width: 1920\n    asynchronous: false\n}\n"
+                       % json.dumps(img.as_uri()))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    tmp = OUT.with_suffix(".tmp")
+    tmp.write_text(qml)
+    os.replace(tmp, OUT)
+
+
+main()

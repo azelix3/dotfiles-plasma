@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "zoe" }],
+        "Category": "System Information",
+        "Description": "Liquid glass system stats: CPU, temperature, memory, battery, disk, fan and network",
+        "Icon": "utilities-system-monitor-symbolic",
+        "Id": "org.zoe.sysstats",
+        "License": "GPL-2.0+",
+        "Name": "System Stats",
+        "Version": "1.0",
+        "FormFactors": ["desktop"]
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "azel" }],
+        "Category": "Windows and Tasks",
+        "Description": "Icons-only dock with small macOS-style name labels",
+        "Icon": "preferences-system-windows",
+        "Id": "org.azel.dock",
+        "License": "GPL-2.0+",
+        "Name": "Dock",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.multitasking"]
+}

@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "zoe" }],
+        "Category": "Application Launchers",
+        "Description": "Menu bar search button that opens KRunner",
+        "Icon": "system-search-symbolic",
+        "Id": "org.zoe.spotlight",
+        "License": "GPL-2.0+",
+        "Name": "Spotlight",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

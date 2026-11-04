@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "zoe" }],
+        "Category": "Window Management",
+        "Description": "macOS-style Stage Manager: one window on stage, the rest in a thumbnail strip on the left (Meta+Ctrl+S to toggle)",
+        "Icon": "preferences-system-windows",
+        "Id": "stage-manager-liquid",
+        "License": "GPL-2.0+",
+        "Name": "Stage Manager",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

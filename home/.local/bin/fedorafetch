@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""fastfetch with the Fedora logo spinning in 3D.
+
+The logo is treated as a coin: it spins around its vertical axis with a solid
+rim, lighting that follows the angle and a mirrored back face, then eases to a
+stop facing front while the info column types itself in. Any key skips ahead.
+  fedorafetch [--loop] [--trans] [fastfetch args...]
+    --loop   keep spinning until a key is pressed
+    --trans  trans-flag gradient instead of Fedora blue
+"""
+import math
+import os
+import random
+import re
+import select
+import shutil
+import subprocess
+import sys
+import termios
+import time
+import tty
+
+FEDORA = [(81, 162, 218), (60, 110, 180), (41, 65, 114)]
+TRANS = [(91, 206, 250), (245, 169, 184), (255, 255, 255), (245, 169, 184), (91, 206, 250)]
+WHITE = (255, 255, 255)
+GLYPHS = "01#%&@$*+=<>/\\|:;~^"
+
+BODY = "38;2;1;2;3"     # sentinel logo colors so we can find the logo cells
+LETTER = "38;2;4;5;6"
+
+FPS = 30
+SPIN = 2.4              # seconds of spinning before it settles
+TURNS = 2
+LOOP_SPEED = 2.2        # radians per second with --loop
+DEPTH = 3.0             # coin thickness, in columns
+SLICES = 7
+LIGHT = 0.6             # light direction, radians off the front
+TYPE_CPS = 140          # info column typing speed
+
+ESC = re.compile(r"(\x1b\[[0-9;]*m)")
+
+
+def lerp(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def scale(rgb, k):
+    return tuple(round(x * k) for x in rgb)
+
+
+def gradient(stops, pos):
+    pos = min(max(pos, 0.0), 1.0) * (len(stops) - 1)
+    i = min(int(pos), len(stops) - 2)
+    t = pos - i
+    return lerp(stops[i], stops[i + 1], t * t * (3 - 2 * t))
+
+
+def fg(rgb):
+    return "\x1b[1;38;2;%d;%d;%dm" % rgb
+
+
+def parse(line):
+    """Split a line into cells: (prefix escapes, char, logo kind or None)."""
+    cells, pending, kind = [], "", None
+    for tok in ESC.split(line):
+        if not tok:
+            continue
+        if tok.startswith("\x1b["):
+            pending += tok
+            if BODY in tok:
+                kind = "body"
+            elif LETTER in tok:
+                kind = "letter"
+            elif tok in ("\x1b[m", "\x1b[0m"):
+                kind = None
+            continue
+        for ch in tok:
+            cells.append((pending, ch, kind))
+            pending = ""
+    return cells
+
+
+class Scene:
+    def __init__(self, raw, stops):
+        self.stops = stops
+        self.rows = [parse(l) for l in raw.rstrip("\n").split("\n")]
+        logo = [(r, c) for r, row in enumerate(self.rows)
+                for c, (_, ch, k) in enumerate(row) if k and ch != " "]
+        self.ok = bool(logo)
+        if not self.ok:
+            return
+        self.h = max(r for r, _ in logo) + 1
+        self.w = max(c for _, c in logo) + 1
+        self.cx = (self.w - 1) / 2
+        self.span = {}
+        for r, c in logo:
+            lo, hi = self.span.get(r, (c, c))
+            self.span[r] = (min(lo, c), max(hi, c))
+        # info column starts after the logo; each line starts typing after the last
+        self.info_col = self.w
+        self.info_start = [0.1 + 0.035 * r for r in range(len(self.rows))]
+        self.end = max(SPIN, max(s + len(r) / TYPE_CPS
+                                 for s, r in zip(self.info_start, self.rows)))
+
+    def base(self, r, c, kind):
+        if kind == "letter":
+            return WHITE
+        return gradient(self.stops, (r / self.h) * 0.75 + (c / self.w) * 0.25)
+
+    def logo_row(self, r, theta):
+        row = self.rows[r]
+        canvas = [" "] * self.info_col
+        if r not in self.span:
+            return canvas
+        lo, hi = self.span[r]
+        co, si = math.cos(theta), math.sin(theta)
+        if abs(co) < 1e-3:
+            co = 1e-3
+        mid = self.base(r, self.cx, "body")
+
+        def proj(u, z):
+            return self.cx + (u - self.cx) * co + z * si
+
+        # rim: slices through the coin's thickness, farthest from the viewer first
+        zs = [DEPTH * (k / (SLICES - 1) - 0.5) for k in range(SLICES)]
+        zs.sort(key=lambda z: -z * co)
+        rim = fg(scale(mid, 0.25 + 0.35 * abs(si))) + "█"
+        for z in zs[:-1]:
+            a, b = sorted((proj(lo - 0.5, z), proj(hi + 0.5, z)))
+            for x in range(max(0, math.ceil(a)), min(self.info_col, math.ceil(b))):
+                u = min(max(round(self.cx + (x - self.cx - z * si) / co), lo), hi)
+                if row[u][2] and row[u][1] != " ":  # only where the logo is solid
+                    canvas[x] = rim
+
+        # the face toward the viewer; the back face comes out mirrored for free
+        zf = zs[-1]
+        normal = theta if co > 0 else theta + math.pi
+        light = 0.35 + 0.65 * abs(co)
+        spec = max(0.0, math.cos(normal - LIGHT)) ** 24 * 0.75
+        a, b = sorted((proj(lo - 0.5, zf), proj(hi + 0.5, zf)))
+        for x in range(max(0, math.ceil(a)), min(self.info_col, math.ceil(b))):
+            u = min(max(round(self.cx + (x - self.cx - zf * si) / co), lo), hi)
+            _, ch, kind = row[u]
+            if kind and ch != " ":
+                color = lerp(scale(self.base(r, u, kind), light), WHITE, spec)
+                canvas[x] = fg(color) + ch
+        return canvas
+
+    def frame(self, t, theta, final=False):
+        out = []
+        for r, row in enumerate(self.rows):
+            if r < self.h:
+                s = self.logo_row(r, 0.0 if final else theta)
+            else:
+                s = [pre + ch for pre, ch, _ in row[:self.info_col]]
+            s.append("\x1b[0m")
+            info = row[self.info_col:]
+            shown = len(info) if final else int(max(0.0, t - self.info_start[r]) * TYPE_CPS)
+            for i, (pre, ch, _) in enumerate(info[:shown]):
+                if shown - i <= 3 and shown < len(info) and ch != " ":
+                    s.append(pre + "\x1b[2m" + random.choice(GLYPHS) + "\x1b[22m")
+                else:
+                    s.append(pre + ch)
+            out.append("".join(s) + "\x1b[0m\x1b[K")
+        return out
+
+
+def spin_angle(t, loop):
+    if loop:
+        return t * LOOP_SPEED
+    x = min(t / SPIN, 1.0)
+    return 2 * math.pi * TURNS * (1 - (1 - x) ** 3)  # ease out to face front
+
+
+def key_pressed():
+    return select.select([sys.stdin], [], [], 0)[0]
+
+
+def main():
+    args = sys.argv[1:]
+    loop = "--loop" in args
+    trans = "--trans" in args
+    args = [a for a in args if a not in ("--loop", "--trans")]
+    keys, title = ("38;2;91;206;250", "38;2;245;169;184") if trans else \
+                  ("38;2;81;162;218", "38;2;255;255;255")
+
+    raw = subprocess.run(
+        ["fastfetch", "--pipe", "false", "--logo-color-1", BODY, "--logo-color-2", LETTER,
+         "--color-keys", keys, "--color-title", title, *args],
+        capture_output=True, text=True).stdout
+    scene = Scene(raw, TRANS if trans else FEDORA)
+    if not scene.ok:
+        sys.stdout.write(raw)
+        return
+
+    # animate as many rows as fit on screen, then print the rest once it settles
+    size = shutil.get_terminal_size()
+    n = min(len(scene.rows), size.lines - 1)
+    # a row that wraps throws off the cursor-up redraw and frames stack down the screen
+    too_narrow = max(len(row) for row in scene.rows) >= size.columns
+    if not (sys.stdout.isatty() and sys.stdin.isatty()) or n < scene.h or too_narrow:
+        print("\n".join(scene.frame(0, 0, final=True)))
+        return
+
+    def draw(frame):
+        sys.stdout.write("\r" + "\n".join(frame[:n]) + ("\x1b[%dA" % (n - 1) if n > 1 else ""))
+        sys.stdout.flush()
+
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    # hide the cursor, turn off line wrapping (in case the window shrinks mid-spin), reserve space
+    sys.stdout.write("\x1b[?25l\x1b[?7l" + "\n" * n + "\x1b[%dA" % n)
+    final = scene.frame(0, 0, final=True)
+    try:
+        tty.setcbreak(fd)
+        start = time.monotonic()
+        while True:
+            t = time.monotonic() - start
+            if key_pressed() or (not loop and t >= scene.end):
+                break
+            draw(scene.frame(t, spin_angle(t, loop)))
+            time.sleep(1 / FPS)
+        while key_pressed():
+            os.read(fd, 64)  # swallow the key that stopped us
+    except KeyboardInterrupt:
+        pass
+    finally:
+        draw(final)
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        rest = final[n:]
+        sys.stdout.write(("\x1b[%dB" % (n - 1) if n > 1 else "") + "\n"
+                         + "".join(l + "\n" for l in rest) + "\x1b[?7h\x1b[?25h\x1b[0m")
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()

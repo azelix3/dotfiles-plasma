@@ -1,0 +1,13 @@
+{
+  "motion": true,
+  "blur": true,
+  "refraction": true,
+  "pointerLight": true,
+  "tilt": true,
+  "dynamicColor": true,
+  "accent": null,
+  "palette": null,
+  "autohideDock": true,
+  "profileArtInTopBar": true,
+  "downloadsInTitleBar": true
+}

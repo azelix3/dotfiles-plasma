@@ -1,0 +1,138 @@
+/* ==========================================================================
+   Liquid Glass for Zen Browser
+   The real desktop blur comes from KWin's Glass effect. This file only adds
+   a neutral smoked tint, specular rims and glass pills. No backdrop-filter is
+   used on purpose: Firefox renders it as dark boxes on transparent windows.
+   Tweak the variables below to taste.
+   ========================================================================== */
+
+:root {
+  --lg-tint: rgba(14, 14, 24, 0.42);            /* window body (smoked glass) */
+  --lg-fill: rgba(255, 255, 255, 0.06);         /* resting glass pill */
+  --lg-fill-hover: rgba(255, 255, 255, 0.10);
+  --lg-fill-active: rgba(255, 255, 255, 0.16);  /* selected tab */
+  --lg-rim: rgba(255, 255, 255, 0.12);          /* 1px outer edge */
+  --lg-rim-strong: rgba(255, 255, 255, 0.22);
+  --lg-specular: inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                 inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+  --lg-sheen: linear-gradient(170deg,
+                rgba(255, 255, 255, 0.10) 0%,
+                rgba(255, 255, 255, 0.02) 45%,
+                rgba(255, 255, 255, 0) 100%);
+  --lg-popup: rgba(24, 24, 36, 0.86);           /* menus / url dropdown */
+  --lg-radius: 10px;
+  --lg-ease: cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+/* ---------- Window body ----------
+   Zen paints the workspace gradient onto two stacked layers (browser + toolbar).
+   Give the browser layer one even tint and make the toolbar layer clear,
+   so there are no bands or seams. */
+.zen-browser-generic-background::before,
+.zen-browser-generic-background::after {
+  background: var(--lg-tint) !important;
+  opacity: 1 !important;
+}
+.zen-browser-generic-background.zen-toolbar-background::before,
+.zen-browser-generic-background.zen-toolbar-background::after,
+.zen-browser-generic-background::before {
+  background: transparent !important;
+}
+.zen-browser-grain {
+  display: none !important;
+}
+
+/* ---------- Web content: floating glass sheet ---------- */
+:root, #main-window, #zen-main-app-wrapper, #browser {
+  background: transparent !important;
+}
+/* pages without their own background (new tab etc.) show the glass */
+.browserStack > browser {
+  background-color: transparent !important;
+}
+#tabbrowser-tabpanels .browserSidebarContainer {
+  outline: 1px solid var(--lg-rim) !important;
+  outline-offset: -1px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28) !important;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)) !important;
+}
+
+/* ---------- Tabs ---------- */
+.tabbrowser-tab .tab-background {
+  border-radius: var(--lg-radius) !important;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease,
+              transform 0.2s var(--lg-ease) !important;
+}
+.tabbrowser-tab:not([selected], [multiselected]):hover .tab-background {
+  background: var(--lg-fill-hover) !important;
+  box-shadow: inset 0 0 0 1px var(--lg-rim) !important;
+}
+.tabbrowser-tab:is([selected], [multiselected]) .tab-background {
+  background: var(--lg-sheen), var(--lg-fill-active) !important;
+  box-shadow: inset 0 0 0 1px var(--lg-rim-strong), var(--lg-specular),
+              0 2px 10px rgba(0, 0, 0, 0.18) !important;
+}
+.tabbrowser-tab:active .tab-background {
+  transform: scale(0.97);
+}
+
+/* Essentials tiles */
+.zen-essentials-container .tabbrowser-tab .tab-background {
+  background: var(--lg-sheen), var(--lg-fill) !important;
+  box-shadow: inset 0 0 0 1px var(--lg-rim), var(--lg-specular) !important;
+}
+.zen-essentials-container .tabbrowser-tab:hover .tab-background {
+  background: var(--lg-sheen), var(--lg-fill-hover) !important;
+}
+.zen-essentials-container .tabbrowser-tab[selected] .tab-background {
+  background: var(--lg-sheen), var(--lg-fill-active) !important;
+  box-shadow: inset 0 0 0 1px var(--lg-rim-strong), var(--lg-specular) !important;
+}
+
+/* ---------- URL bar ---------- */
+#urlbar:not([breakout-extend]) .urlbar-background {
+  background: var(--lg-fill) !important;
+  box-shadow: inset 0 0 0 1px var(--lg-rim) !important;
+}
+#urlbar:not([breakout-extend]):hover .urlbar-background {
+  background: var(--lg-fill-hover) !important;
+}
+#urlbar .urlbar-background {
+  --zen-urlbar-background-base: var(--lg-popup) !important;
+  --zen-urlbar-background-transparent: var(--lg-popup) !important;
+}
+#urlbar[breakout-extend] .urlbar-background {
+  background: var(--lg-sheen), var(--lg-popup) !important;
+  outline: 1px solid var(--lg-rim-strong) !important;
+  outline-offset: -1px !important;
+  box-shadow: var(--lg-specular), 0 24px 70px rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: none !important;
+}
+.urlbarView-row:is([selected], :hover) .urlbarView-row-inner {
+  background: var(--lg-fill-active) !important;
+}
+
+/* ---------- Sidebar buttons ---------- */
+:is(#zen-sidebar-top-buttons, #zen-sidebar-foot-buttons, #nav-bar)
+  .toolbarbutton-1:not([disabled]):hover > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background: var(--lg-fill-hover) !important;
+}
+
+/* ---------- Menus and panels ---------- */
+menupopup, panel {
+  --panel-background: var(--lg-popup) !important;
+  --arrowpanel-background: var(--lg-popup) !important;
+  --panel-border-color: var(--lg-rim-strong) !important;
+  --arrowpanel-border-color: var(--lg-rim-strong) !important;
+  --panel-border-radius: 12px !important;
+  --arrowpanel-border-radius: 12px !important;
+  --menuitem-border-radius: 7px !important;
+}
+menupopup > :is(menuitem, menu):is([_moz-menuactive], :hover) {
+  background: var(--lg-fill-active) !important;
+}
+
+/* ---------- Glance ---------- */
+.zen-glance-overlay {
+  background: rgba(8, 8, 16, 0.25) !important;
+}

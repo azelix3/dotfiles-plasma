@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Password gate for the claude CLI.
+#   claude-lock set     choose or change the password
+#   claude-lock verify  ask for it (3 tries); exit 0 when right
+HASH_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/claude-lock/hash"
+
+ask() { local p; IFS= read -rs -p "$1" p </dev/tty; echo >/dev/tty; printf '%s' "$p"; }
+
+case "$1" in
+  set)
+    if [ -f "$HASH_FILE" ]; then
+      "$0" verify || exit 1
+    fi
+    p1=$(ask "New Claude password: ")
+    p2=$(ask "Repeat it: ")
+    if [ -z "$p1" ] || [ "$p1" != "$p2" ]; then
+      echo "Passwords were empty or did not match; nothing changed." >&2
+      exit 1
+    fi
+    mkdir -p "$(dirname "$HASH_FILE")"
+    umask 077
+    printf '%s' "$p1" | openssl passwd -6 -stdin >"$HASH_FILE"
+    echo "Claude password set."
+    ;;
+  verify)
+    [ -f "$HASH_FILE" ] || exit 0
+    stored=$(cat "$HASH_FILE")
+    salt=$(cut -d'$' -f3 <<<"$stored")
+    for _ in 1 2 3; do
+      p=$(ask "🔒 Claude password: ")
+      if [ "$(printf '%s' "$p" | openssl passwd -6 -salt "$salt" -stdin)" = "$stored" ]; then
+        exit 0
+      fi
+      echo "Wrong password." >/dev/tty
+    done
+    exit 1
+    ;;
+  *)
+    echo "usage: claude-lock set|verify" >&2
+    exit 2
+    ;;
+esac

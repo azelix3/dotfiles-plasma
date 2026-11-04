@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Give the 1280x1080 custom display mode the monitor's own native 240Hz timing.
+
+KDE generates custom modes with CVT timing, which for 1280x1080@240 needs a ~299kHz
+line rate; the VG249QML5A only takes ~280kHz and drops frames. This copies the native
+1920x1080@240 timing (EDID DTD 4: 271.2kHz, vtotal 1130) with a 1280-pixel width.
+Runs before KWin starts (cs2-mode-fix.service), since KWin rewrites the file on exit.
+"""
+import json
+import os
+
+PATH = os.path.expanduser("~/.config/kwinoutputconfig.json")
+
+hd, hfp, hs, hbp = 1280, 48, 32, 80
+vd, vfp, vs, vbp = 1080, 3, 5, 42
+htotal = hd + hfp + hs + hbp
+vtotal = vd + vfp + vs + vbp
+LINE_KHZ = 271.207
+TIMING = {
+    "clock": round(LINE_KHZ * htotal), "flags": 1 | 8,  # +hsync -vsync, like the EDID
+    "hdisplay": hd, "hskew": 0, "hsyncStart": hd + hfp, "hsyncEnd": hd + hfp + hs, "htotal": htotal,
+    "vdisplay": vd, "vscan": 1, "vsyncStart": vd + vfp, "vsyncEnd": vd + vfp + vs, "vtotal": vtotal,
+}
+
+with open(PATH) as f:
+    config = json.load(f)
+
+changed = False
+for entry in config:
+    if not isinstance(entry, dict):
+        continue
+    for output in entry.get("data", []):
+        for mode in output.get("customModes") or []:
+            cvt = mode.get("cvt", {})
+            if (cvt.get("hdisplay"), cvt.get("vdisplay")) == (hd, vd) and cvt != TIMING:
+                mode["cvt"] = dict(TIMING)
+                changed = True
+
+if changed:
+    with open(PATH, "w") as f:
+        json.dump(config, f, indent=4)

@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "zoe" }],
+        "Category": "Appearance",
+        "Description": "MacBook-style camera notch, centred on the menu bar",
+        "Icon": "video-display",
+        "Id": "org.zoe.notch",
+        "License": "GPL-2.0+",
+        "Name": "Notch",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

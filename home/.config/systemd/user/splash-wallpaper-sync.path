@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch desktop wallpaper changes for the Arch Blur Splash
+
+[Path]
+PathChanged=%h/.config/plasma-org.kde.plasma.desktop-appletsrc
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=Update Arch Blur Splash with the current desktop wallpaper
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/splash-wallpaper-sync

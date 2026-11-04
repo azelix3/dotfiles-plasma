@@ -1,0 +1,666 @@
+/* ==========================================================================
+   Liquid Glass for Steam: Store and Community web views.
+   Valve's site is plain web CSS (no hashed classmap), except the React store
+   nav, which is matched through its ARIA roles. Loaded as an adopted
+   stylesheet, so it cascades after the site's own sheets and ignores its CSP.
+   Palette variables are set on :root by web.js from the client's live palette.
+   ========================================================================== */
+
+:root {
+  --lg-base: #06080d;
+  --lg-text: rgba(255, 255, 255, 0.94);
+  --lg-text-dim: rgba(235, 240, 255, 0.62);
+  --lg-fill: rgba(255, 255, 255, 0.055);
+  --lg-fill-hover: rgba(255, 255, 255, 0.11);
+  --lg-fill-strong: rgba(255, 255, 255, 0.16);
+  --lg-blur: 28px;
+  --lg-sat: 160%;
+  --lg-radius: 20px;
+  --lg-radius-sm: 12px;
+  --lg-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lg-link: color-mix(in oklab, var(--lg-accent) 50%, white);
+
+  --lg-surface: linear-gradient(160deg, rgba(255, 255, 255, 0.10) 0%,
+                rgba(255, 255, 255, 0.035) 38%, rgba(255, 255, 255, 0.02) 100%);
+  --lg-rim: inset 1px 1px 0 -0.5px rgba(255, 255, 255, 0.42),
+            inset -1px -1px 0 -0.5px rgba(255, 255, 255, 0.16),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+            inset 0 0 22px rgba(255, 255, 255, 0.035);
+  --lg-drop: 0 24px 60px -22px rgba(0, 0, 0, 0.7), 0 2px 10px -2px rgba(0, 0, 0, 0.25);
+  --lg-glass: linear-gradient(165deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 40%,
+              rgba(255, 255, 255, 0.025) 100%), rgba(130, 140, 170, 0.07);
+  --lg-panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                     inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+                     inset 0 -28px 48px -40px color-mix(in oklab, var(--lg-accent) 70%, transparent),
+                     var(--lg-drop);
+
+  background: var(--lg-base) !important;
+}
+
+::selection { background: color-mix(in oklab, var(--lg-accent) 55%, transparent); color: #fff; }
+
+/* ---------- canvas: palette blobs under everything (web.js drifts them) */
+
+#lg-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 120%, color-mix(in oklab, var(--lg-c1) 22%, transparent), transparent 60%),
+    var(--lg-base);
+}
+#lg-ambient i {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  opacity: 0.5;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+#lg-ambient .b1 { left: -20vmax; top: -25vmax; background: radial-gradient(closest-side, var(--lg-c1), transparent); }
+#lg-ambient .b2 { right: -25vmax; top: -10vmax; background: radial-gradient(closest-side, var(--lg-c2), transparent); }
+#lg-ambient .b3 { left: 10vmax; bottom: -35vmax; background: radial-gradient(closest-side, var(--lg-c3), transparent); }
+#lg-ambient .b4 { right: -10vmax; bottom: -30vmax; background: radial-gradient(closest-side, var(--lg-c4), transparent); opacity: 0.42; }
+#lg-ambient .lg-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(150% 110% at 50% 10%, transparent 40%, rgba(0, 0, 0, 0.6) 100%),
+    linear-gradient(180deg, rgba(6, 8, 13, 0.2), rgba(6, 8, 13, 0.55));
+}
+#lg-ambient .lg-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes lg-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes lg-pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@keyframes lg-ripple { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+
+/* ---------- Valve's opaque page layers -> transparent so the canvas shows */
+
+:root body,
+:root :is(.responsive_page_frame, .responsive_page_content, .responsive_page_template_content,
+  .home_page_body_ctn, .page_background_holder, .home_tab_bg_ctn, .game_page_background_ctn,
+  .game_background_glow, .game_background_lighten, .related_items_ctn, .page_content_ctn,
+  .community_home, .apphub_background, .profile_content, .profile_header_bg_texture,
+  .maincontent, .pagecontent, #footer, .footer_content) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+/* Custom profile/game art is the user's wallpaper; keep it, just let it sit in the glass. */
+:root .profile_page.has_profile_background,
+:root .game_page_background {
+  background-color: transparent !important;
+}
+:root body { color: var(--lg-text); }
+:root #footer { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+
+/* Profile background continued into the client's top bar (web.js placeArt): the page's
+   copy is pinned to the viewport and shifted up by the top bar's height, so it meets
+   the client's copy exactly. Pinned, it can't drift from the top bar while scrolling. */
+:root.lg-art-sync {
+  /* the page canvas carries the same art, so the scrollbar gutter shows it too */
+  background: var(--lg-art-url) var(--lg-art-x) var(--lg-art-y) / var(--lg-art-w) var(--lg-art-h) no-repeat fixed,
+              var(--lg-base) !important;
+}
+:root.lg-art-sync div.profile_page.has_profile_background {
+  background-attachment: fixed !important;
+  background-size: var(--lg-art-w) var(--lg-art-h) !important;
+  background-position: var(--lg-art-x) var(--lg-art-y) !important;
+}
+:root.lg-art-sync .profile_animated_background video {
+  position: fixed !important;
+  left: var(--lg-art-x) !important;
+  top: var(--lg-art-y) !important;
+  width: var(--lg-art-w) !important;
+  height: var(--lg-art-h) !important;
+  max-width: none !important;
+  object-fit: fill !important;
+  transform: none !important;
+}
+
+/* ---------- glass panels (blurred) */
+
+:root :is(
+  .block:not(.block .block):not(.game_media_and_summary_ctn),
+  .game_area_purchase_game,
+  .game_area_play_stats,
+  .queue_ctn,
+  .review_box,
+  .review_controls,
+  .tab_preview,
+  .community_home_app_shortcuts,
+  .community_home_search_box,
+  .profile_customization,
+  .profile_rightcol,
+  .profile_comment_area,
+  .profile_header_badge,
+  .profile_leftcol > .profile_customization,
+  .forum_topic,
+  .forum_op,
+  .commentthread_area,
+  .apphub_HomeHeaderContent,
+  .search_results,
+  #search_resultsRows,
+  .rightcol .block,
+  .sidebar,
+  .wishlist_row,
+  .market_listing_row,
+  .badge_row,
+  .group_summary,
+  .trade_area
+) {
+  background: var(--lg-glass) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.1);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.1);
+  border: none !important;
+  border-radius: var(--lg-radius) !important;
+  box-shadow: var(--lg-panel-shadow) !important;
+  animation: lg-rise 0.7s var(--lg-ease) both;
+}
+/* Purchase rows sit inside the page column; hide Steam's light gradient overlay. */
+:root .game_area_purchase_game::before,
+:root .game_area_purchase_game::after { display: none !important; }
+:root .game_area_purchase_game { padding: 18px 20px 26px !important; margin-bottom: 30px !important; }
+:root .block.heading { border-radius: var(--lg-radius) var(--lg-radius) 0 0 !important; }
+
+/* Headers inside panels lose their Valve gradients. */
+:root :is(.profile_customization_header, .commentthread_header, .block_header,
+  .game_area_purchase_not_refundable, .game_area_already_owned, .page_title_area) {
+  background: transparent !important;
+  border: none !important;
+}
+:root .game_area_already_owned {
+  border-radius: var(--lg-radius) !important;
+  background: linear-gradient(90deg, rgba(163, 214, 92, 0.35), rgba(163, 214, 92, 0.05)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+}
+
+/* ---------- lighter glass (no blur, too many of them) */
+
+:root :is(.recent_game, .commentthread_comment, .commentthread_entry, .tab_preview_details,
+  .game_area_dlc_row, .sysreq_contents, .discovery_queue_ctn, .home_area_spotlight,
+  .community_home_search_apps, .community_home_search_players, .apphub_CardContentGuideTitle,
+  .game_info_badge_border, .linkbar, .anticheat_section, .friend_block_holder) {
+  background: var(--lg-surface), var(--lg-fill) !important;
+  border: none !important;
+  border-radius: var(--lg-radius-sm) !important;
+  box-shadow: var(--lg-rim) !important;
+}
+:root .recent_game { border-radius: 16px !important; overflow: hidden; }
+:root .recent_game .game_info { background: transparent !important; }
+
+/* ---------- cards and capsules */
+
+:root :is(.apphub_Card, .store_capsule, .store_main_capsule, .tab_item, .tab_row_item,
+  .search_result_row, .home_marketing_message, .special, .carousel_items > a, .market_listing_row_link) {
+  border-radius: 14px !important;
+  overflow: hidden;
+  transition: transform 0.5s var(--lg-spring), box-shadow 0.4s var(--lg-ease), background 0.25s var(--lg-ease) !important;
+}
+:root .apphub_Card {
+  background: rgba(14, 17, 26, 0.55) !important;
+  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.07) !important;
+}
+:root .apphub_Card :is(.content, .apphub_CardContentAuthorBlock, .apphub_CardTextContent) { background: transparent !important; }
+:root .apphub_Card .gradient { background: linear-gradient(transparent, rgba(14, 17, 26, 0.75)) !important; }
+:root :is(.apphub_Card, .store_capsule, .tab_item, .search_result_row):hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 50px -12px rgba(0, 0, 0, 0.7),
+              0 0 40px -12px color-mix(in oklab, var(--lg-accent) 90%, transparent),
+              inset 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+}
+:root :is(.tab_row_item, .tab_item, .search_result_row) {
+  background: var(--lg-fill) !important;
+  margin-bottom: 6px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+}
+:root :is(.tab_row_item, .tab_item).focus,
+:root :is(.tab_row_item, .tab_item):hover {
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(255, 255, 255, 0.18), transparent 60%),
+    linear-gradient(90deg, color-mix(in oklab, var(--lg-accent) 45%, transparent), color-mix(in oklab, var(--lg-c2) 22%, transparent)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 16px -4px color-mix(in oklab, var(--lg-accent) 70%, transparent) !important;
+}
+:root .tab_preview.focus { background: var(--lg-glass) !important; }
+:root .store_main_capsule .info {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(14, 17, 26, 0.55)) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+:root :is(.screenshot, .capsule_screenshot_load, .highlight_player_item, .highlight_screenshot) { border-radius: 10px; overflow: hidden; }
+:root :is(.playerAvatar, .playerAvatar img, .avatar img) { border-radius: 14px !important; }
+
+/* ---------- friends, groups, and other community lists */
+
+:root .profile_friends.title_bar {
+  border-radius: 999px !important;
+  margin-bottom: 10px !important;
+  background:
+    radial-gradient(120% 140% at 50% -20%, rgba(255, 255, 255, 0.2), transparent 55%),
+    linear-gradient(90deg, color-mix(in oklab, var(--lg-accent) 45%, transparent), color-mix(in oklab, var(--lg-c2) 18%, transparent)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), var(--lg-drop) !important;
+}
+:root #search_results.profile_friends { padding: 12px 0 12px 8px !important; box-sizing: border-box; }
+:root :is(.friend_block_v2, .group_block, .invite_row) {
+  border-radius: 12px !important;
+  overflow: hidden;
+  background: var(--lg-surface), var(--lg-fill) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+  transition: transform 0.45s var(--lg-spring), background 0.25s var(--lg-ease), box-shadow 0.3s var(--lg-ease) !important;
+}
+:root :is(.friend_block_v2, .group_block, .invite_row):hover {
+  transform: translateY(-2px);
+  background: var(--lg-surface), var(--lg-fill-hover) !important;
+  box-shadow: var(--lg-rim), 0 8px 22px -10px color-mix(in oklab, var(--lg-accent) 80%, transparent) !important;
+}
+:root :is(.friend_block_v2, .group_block).selected {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--lg-accent) 50%, transparent), color-mix(in oklab, var(--lg-c2) 20%, transparent)) !important;
+}
+/* left navs on profile subpages (friends, inventory, badges...) */
+:root :is(.icon_item, .profile_fatlink, .sectionTab, .rightcol .tab) {
+  border-radius: 12px !important;
+  transition: background 0.25s var(--lg-ease), transform 0.4s var(--lg-spring) !important;
+}
+:root :is(.icon_item, .profile_fatlink):hover { background: var(--lg-fill-hover) !important; transform: translateX(3px); }
+:root .icon_item.active {
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(255, 255, 255, 0.2), transparent 60%),
+    linear-gradient(90deg, color-mix(in oklab, var(--lg-accent) 55%, transparent), color-mix(in oklab, var(--lg-c2) 25%, transparent)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 16px -4px color-mix(in oklab, var(--lg-accent) 70%, transparent) !important;
+}
+
+/* ---------- store nav (React, hashed classes; matched by ARIA) */
+
+:root div:has(> [role="navigation"][aria-label]) {
+  background: transparent !important;
+  padding: 6px 0 !important;
+}
+:root [role="navigation"][aria-label] {
+  background: var(--lg-glass) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border-radius: 999px !important;
+  box-shadow: var(--lg-panel-shadow) !important;
+  padding: 0 6px !important;
+  box-sizing: border-box !important;
+}
+:root [role="navigation"][aria-label] button[aria-expanded] {
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--lg-text-dim) !important;
+  transition: background 0.25s var(--lg-ease), color 0.25s var(--lg-ease), transform 0.4s var(--lg-spring) !important;
+}
+:root [role="navigation"][aria-label] button[aria-expanded]:hover,
+:root [role="navigation"][aria-label] button[aria-expanded="true"] {
+  background: var(--lg-fill-hover) !important;
+  color: #fff !important;
+  box-shadow: var(--lg-rim);
+  text-shadow: 0 0 18px color-mix(in oklab, var(--lg-accent) 80%, transparent);
+}
+:root [role="navigation"][aria-label] button[aria-expanded]:active { transform: scale(0.94); }
+/* the little underline Valve animates under menu buttons */
+:root [role="navigation"][aria-label] button[aria-expanded] div > div:empty { display: none !important; }
+
+:root form[role="search"] {
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.08) !important;
+  overflow: hidden;
+  transition: box-shadow 0.3s var(--lg-ease), background 0.3s var(--lg-ease);
+}
+:root form[role="search"]:focus-within {
+  background: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3),
+              0 0 0 2px color-mix(in oklab, var(--lg-accent) 70%, transparent),
+              0 0 22px -4px var(--lg-accent) !important;
+}
+:root form[role="search"] input { background: transparent !important; padding-left: 16px !important; }
+:root form[role="search"] button[type="submit"] {
+  margin: 3px !important;
+  border-radius: 999px !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.1) 46%, rgba(255, 255, 255, 0) 52%),
+    var(--lg-accent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5),
+              0 6px 18px -6px color-mix(in oklab, var(--lg-accent) 80%, transparent) !important;
+  transition: transform 0.4s var(--lg-spring) !important;
+}
+:root form[role="search"] button[type="submit"]:hover { transform: scale(1.08); }
+:root form[role="search"] button[type="submit"]:active { transform: scale(0.92); }
+
+/* ---------- menus, flyouts, popups, modals */
+
+:root :is([id^="searchSuggestions"], .popup_block_new .popup_body, .popup_block .popup_body,
+  .popup_menu, .popup_menu_subheader, .newmodal, .ModalOverlayContent > .ModalPosition_Content > div,
+  .DialogContent, .dselect_container .dropcontainer ul, .search_suggest, #searchterm_options,
+  [role="menu"], [role="dialog"]:not(:has([role="dialog"]))) {
+  background: var(--lg-glass), rgba(14, 17, 26, 0.72) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.1);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.1);
+  border: none !important;
+  border-radius: 16px !important;
+  box-shadow: var(--lg-rim), var(--lg-drop) !important;
+  animation: lg-pop 0.35s var(--lg-spring) both;
+}
+:root .popup_block_new, :root .popup_block { background: transparent !important; box-shadow: none !important; }
+:root :is(.popup_menu_item, .popup_body .popup_menu_item, [id^="searchSuggestions"] a, [role="menuitem"]) {
+  border-radius: 10px !important;
+  background: transparent !important;
+  transition: background 0.2s var(--lg-ease) !important;
+}
+:root :is(.popup_menu_item, [id^="searchSuggestions"] a, [role="menuitem"]):hover {
+  background: color-mix(in oklab, var(--lg-accent) 35%, transparent) !important;
+  color: #fff !important;
+}
+:root .newmodal_header_border, :root .newmodal_header, :root .newmodal_content_border, :root .newmodal_content {
+  background: transparent !important;
+  border: none !important;
+}
+:root .newmodal_background, :root .ModalOverlayBackground {
+  background: rgba(4, 6, 10, 0.45) !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* ---------- buttons: glass capsules */
+
+:root :is(.btnv6_blue_hoverfade, .btnv6_white_transparent, .btnv6_grey_black, .btnv6_lightblue_blue,
+  .btn_grey_grey, .btn_grey_black, .btn_grey_white_innerfade, .btn_darkblue_white_innerfade,
+  .btn_blue_white_innerfade, .btn_profile_action, .btn_grey_grey_outer_bevel, .btn_black,
+  .btn_blue_steamui, .btn_darkred_white_innerfade, .btn_report, .DialogButton:not(.Primary),
+  .profile_header_actions > a) {
+  position: relative;
+  overflow: hidden;
+  border: none !important;
+  border-radius: 999px !important;
+  background: var(--lg-surface), rgba(255, 255, 255, 0.06) !important;
+  box-shadow: var(--lg-rim) !important;
+  color: var(--lg-text) !important;
+  text-shadow: none !important;
+  transition: transform 0.4s var(--lg-spring), background 0.25s var(--lg-ease), box-shadow 0.3s var(--lg-ease) !important;
+}
+:root :is(.btnv6_blue_hoverfade, .btnv6_white_transparent, .btnv6_grey_black, .btnv6_lightblue_blue,
+  .btn_grey_grey, .btn_grey_black, .btn_grey_white_innerfade, .btn_darkblue_white_innerfade,
+  .btn_blue_white_innerfade, .btn_profile_action, .btn_grey_grey_outer_bevel, .btn_black,
+  .btn_blue_steamui, .btn_darkred_white_innerfade, .btn_report, .btn_green_steamui,
+  .btn_green_white_innerfade, .btnv6_green_white_innerfade) > span {
+  background: transparent !important;
+  border: none !important;
+  border-radius: inherit !important;
+  color: inherit !important;
+}
+:root :is(.btnv6_blue_hoverfade, .btnv6_white_transparent, .btnv6_grey_black, .btnv6_lightblue_blue,
+  .btn_grey_grey, .btn_grey_black, .btn_grey_white_innerfade, .btn_darkblue_white_innerfade,
+  .btn_blue_white_innerfade, .btn_profile_action, .btn_grey_grey_outer_bevel, .btn_black,
+  .btn_blue_steamui, .btn_darkred_white_innerfade, .btn_report, .DialogButton:not(.Primary),
+  .profile_header_actions > a):hover {
+  transform: translateY(-1px) scale(1.03);
+  background: var(--lg-surface), rgba(255, 255, 255, 0.14) !important;
+  box-shadow: var(--lg-rim), 0 6px 18px -6px color-mix(in oklab, var(--lg-accent) 70%, transparent) !important;
+}
+/* Selected/active toggles (queue, "MOST POPULAR", section tabs) wear the accent. */
+:root :is(.btn_darkblue_white_innerfade, .btnv6_lightblue_blue, .queue_btn_active,
+  .btn_blue_steamui, .DialogButton.Primary) {
+  background:
+    radial-gradient(120% 140% at 50% -20%, rgba(255, 255, 255, 0.28), transparent 55%),
+    linear-gradient(180deg, color-mix(in oklab, var(--lg-accent) 70%, transparent), color-mix(in oklab, var(--lg-accent) 40%, transparent)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 20px -6px color-mix(in oklab, var(--lg-accent) 75%, transparent) !important;
+  color: #fff !important;
+}
+
+/* Purchase buttons keep Valve's green, glossed like the client's Play button. */
+:root :is(.btn_green_steamui, .btn_green_white_innerfade, .btnv6_green_white_innerfade) {
+  position: relative;
+  overflow: hidden;
+  border: none !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #8fd14a, #4f9a26) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 6px rgba(0, 0, 0, 0.18),
+              0 10px 30px -10px rgba(120, 200, 60, 0.75) !important;
+  color: #fff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+  transition: transform 0.45s var(--lg-spring) !important;
+}
+:root :is(.btn_green_steamui, .btn_green_white_innerfade, .btnv6_green_white_innerfade)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.1) 46%, rgba(255, 255, 255, 0) 52%),
+              radial-gradient(70% 60% at 50% 115%, rgba(255, 255, 255, 0.28), transparent 70%);
+}
+:root :is(.btn_green_steamui, .btn_green_white_innerfade, .btnv6_green_white_innerfade):hover { transform: scale(1.04); }
+:root :is(.btn_green_steamui, .btn_green_white_innerfade, .btnv6_green_white_innerfade, [class*="btn_"], .DialogButton):active { transform: scale(0.95) !important; }
+
+:root :is(.game_purchase_action_bg, .game_purchase_price, .discount_block, .discount_prices) {
+  background: rgba(0, 0, 0, 0.28) !important;
+  border-radius: 999px !important;
+}
+:root .game_purchase_action_bg { padding: 3px !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+:root .game_purchase_price, :root .discount_block .discount_prices { background: transparent !important; }
+:root .discount_block { overflow: hidden; }
+:root .discount_pct {
+  background: linear-gradient(180deg, rgba(163, 214, 92, 0.55), rgba(90, 150, 40, 0.45)) !important;
+  color: #e9ffd0 !important;
+  border-radius: 999px !important;
+}
+
+/* ---------- inputs */
+
+:root :is(input[type="text"], input[type="search"], input[type="email"], input[type="password"],
+  input[type="number"], input:not([type]), textarea, select, .dselect_container .trigger,
+  .gray_bevel, .dselect_container) {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: var(--lg-radius-sm) !important;
+  color: var(--lg-text) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.08) !important;
+  transition: background 0.3s var(--lg-ease), box-shadow 0.3s var(--lg-ease);
+  outline: none !important;
+}
+:root :is(input, textarea, select):focus {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3),
+              0 0 0 2px color-mix(in oklab, var(--lg-accent) 70%, transparent),
+              0 0 22px -4px var(--lg-accent) !important;
+}
+/* Wrapped search fields: the wrapper is the pill, the input inside is bare. */
+:root :is(.community_home_search_apps, .community_home_search_players, .searchbox, .gray_bevel.for_text_input) {
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+:root :is(.community_home_search_apps, .community_home_search_players, .searchbox, .gray_bevel.for_text_input) input {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+:root :is(input, textarea)::placeholder { color: var(--lg-text-dim) !important; font-style: normal; }
+
+/* ---------- chips, tabs, bars */
+
+:root :is(.app_tag, .deep_dive_tag, .tag_browse_tag, .profile_count_link_total, .apphub_CardRating,
+  .ds_flag, .steamawards2020_app_banner_winner, .review_award_aggregated) {
+  border-radius: 999px !important;
+}
+:root :is(.app_tag, .deep_dive_tag) {
+  background: rgba(255, 255, 255, 0.07) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color: var(--lg-link) !important;
+  transition: background 0.25s var(--lg-ease), transform 0.4s var(--lg-spring) !important;
+}
+:root :is(.app_tag, .deep_dive_tag):hover {
+  background: color-mix(in oklab, var(--lg-accent) 40%, transparent) !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+:root .ds_flag {
+  background: color-mix(in oklab, var(--lg-accent) 55%, rgba(0, 0, 0, 0.3)) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+:root :is(.sysreq_tabs, .home_tabs_row, .community_home_tabs) { background: transparent !important; border: none !important; }
+:root :is(.sysreq_tab, .home_tab) { border-radius: 999px !important; }
+:root :is(.sysreq_tab.active, .home_tab.active) {
+  background: color-mix(in oklab, var(--lg-accent) 40%, transparent) !important;
+  color: #fff !important;
+}
+:root :is(.achievement_progress_bar_ctn, .progress_bar, .profile_xp_block_remaining_bar) {
+  border-radius: 999px !important;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+:root :is(.achievement_progress_bar_ctn .segment, .progress_bar_inner, .profile_xp_block_remaining_bar_progress) {
+  background: linear-gradient(90deg, var(--lg-accent), var(--lg-c2)) !important;
+  border-radius: 999px;
+}
+
+/* ---------- React components, tagged by web.js from their style signature */
+
+:root :is(.lg-blue, .new_items_text) { color: var(--lg-link) !important; }
+:root .lg-lime { color: #d4f7a0 !important; }
+:root .lg-discount {
+  border-radius: 999px !important;
+  overflow: hidden;
+  background-color: rgba(10, 12, 18, 0.55) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+:root .lg-pct, :root .lg-pct * { color: #e9ffd0 !important; }
+:root .lg-pct {
+  background: linear-gradient(180deg, rgba(163, 214, 92, 0.6), rgba(90, 150, 40, 0.5)) !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+:root :is(.lg-btn, .lg-btn-primary) {
+  position: relative;
+  overflow: hidden;
+  border: none !important;
+  border-radius: 999px !important;
+  background: var(--lg-surface), rgba(255, 255, 255, 0.08) !important;
+  box-shadow: var(--lg-rim) !important;
+  color: var(--lg-text) !important;
+  transition: transform 0.4s var(--lg-spring), background 0.25s var(--lg-ease), box-shadow 0.3s var(--lg-ease) !important;
+}
+:root .lg-btn-primary {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.08) 46%, rgba(255, 255, 255, 0) 52%),
+    var(--lg-accent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px -6px color-mix(in oklab, var(--lg-accent) 80%, transparent) !important;
+  color: #fff !important;
+}
+:root :is(.lg-btn, .lg-btn-primary):hover {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: var(--lg-rim), 0 6px 18px -6px color-mix(in oklab, var(--lg-accent) 70%, transparent) !important;
+}
+:root .lg-btn:hover { background: var(--lg-surface), rgba(255, 255, 255, 0.16) !important; }
+:root :is(.lg-btn, .lg-btn-primary):active { transform: scale(0.95); }
+
+/* react carousels (pure-react-carousel keeps its own unhashed class names) */
+:root .carousel__slider {
+  background: var(--lg-glass) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border-radius: var(--lg-radius) !important;
+  box-shadow: var(--lg-panel-shadow) !important;
+}
+:root .carousel__slide img { border-radius: 12px; }
+:root a:not([class*="btn"]):not(.app_tag):not(.apphub_sectionTab):hover { color: #fff; text-shadow: 0 0 14px color-mix(in oklab, var(--lg-accent) 70%, transparent); }
+
+:root .community_home_search_divider {
+  height: 1px !important;
+  border: none !important;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent) !important;
+}
+
+/* community section tabs: Valve made them underlined text, so they're rebuilt as a
+   segmented glass bar rather than squashed into 20px pills */
+:root .apphub_sectionTabs {
+  display: inline-flex !important;
+  gap: 2px;
+  padding: 4px !important;
+  border-radius: 999px;
+  background: var(--lg-glass);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  box-shadow: var(--lg-rim), 0 10px 30px -18px rgba(0, 0, 0, 0.7);
+}
+:root .apphub_sectionTab {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 6px 14px !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--lg-text-dim) !important;
+  line-height: 1.2 !important;
+  text-shadow: none !important;
+  transition: background 0.25s var(--lg-ease), color 0.25s var(--lg-ease), transform 0.4s var(--lg-spring) !important;
+}
+:root .apphub_sectionTab::after { display: none !important; }
+:root .apphub_sectionTab span { border: none !important; padding: 0 !important; }
+:root .apphub_sectionTab:hover { background: var(--lg-fill-hover) !important; color: #fff !important; }
+:root .apphub_sectionTab:active { transform: scale(0.94); }
+:root .apphub_sectionTab.active {
+  background:
+    radial-gradient(120% 140% at 50% -20%, rgba(255, 255, 255, 0.28), transparent 55%),
+    linear-gradient(180deg, color-mix(in oklab, var(--lg-accent) 70%, transparent), color-mix(in oklab, var(--lg-accent) 45%, transparent)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  color: #fff !important;
+}
+
+/* ---------- click ripple (web.js) */
+
+.lg-ripple {
+  position: absolute;
+  width: var(--lg-r);
+  height: var(--lg-r);
+  left: var(--lg-rx);
+  top: var(--lg-ry);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 70%);
+  transform: translate(-50%, -50%) scale(0);
+  animation: lg-ripple 0.6s var(--lg-ease) forwards;
+}
+
+/* ---------- scrollbars */
+
+/* No scrollbar-color anywhere: in this Chromium it switches the custom
+   ::-webkit-scrollbar styling off and brings back the classic bar with arrows. */
+:root, :root * { scrollbar-color: auto !important; }
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background: rgba(255, 255, 255, 0.2) padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.35) padding-box; }
+
+/* ---------- toggles from config */
+
+:root.lg-noblur * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root.lg-still *, :root.lg-still *::before, :root.lg-still *::after { animation: none !important; transition: none !important; }

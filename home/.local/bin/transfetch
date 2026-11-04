@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""fastfetch with an animated trans-flag Fedora logo.
+
+Runs fastfetch once with sentinel logo colors, then repaints the logo rows in
+place with trans flag stripes flowing down. Any key stops the animation early.
+  transfetch [--loop] [fastfetch args...]   --loop animates until a key is pressed
+"""
+import os
+import re
+import select
+import shutil
+import subprocess
+import sys
+import termios
+import time
+import tty
+
+BLUE = (91, 206, 250)
+PINK = (245, 169, 184)
+WHITE = (255, 255, 255)
+STOPS = [BLUE, PINK, WHITE, PINK, BLUE]  # cyclic: ends where it starts
+
+CIRCLE = "\x1b[38;2;1;2;3m"   # sentinel for the logo body ($1)
+LETTER = "\x1b[38;2;4;5;6m"   # sentinel for the "f" ($2)
+
+FPS = 30
+DURATION = 3.0
+
+
+def lerp(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def stripe(pos):
+    """Color at position 0..1 along the flag; eased so bands read as stripes."""
+    pos %= 1.0
+    seg = pos * (len(STOPS) - 1)
+    i = int(seg)
+    t = seg - i
+    t = t * t * (3 - 2 * t)
+    return lerp(STOPS[i], STOPS[i + 1], t)
+
+
+def fg(rgb):
+    return "\x1b[38;2;%d;%d;%dm" % rgb
+
+
+def frame(lines, rows, phase):
+    out = []
+    for i, line in enumerate(lines):
+        if i < rows:
+            body = stripe(i / rows - phase)
+            # the "f" is white, fading to pink as the stripe behind it turns white
+            whiteness = min(body) / 255
+            letter = lerp(WHITE, PINK, min(1.0, max(0.0, whiteness - 0.68) / 0.1))
+            line = line.replace(CIRCLE, fg(body)).replace(LETTER, fg(letter))
+        out.append(line)
+    return out
+
+
+def key_pressed():
+    return select.select([sys.stdin], [], [], 0)[0]
+
+
+def main():
+    args = sys.argv[1:]
+    loop = "--loop" in args
+    args = [a for a in args if a != "--loop"]
+
+    raw = subprocess.run(
+        ["fastfetch", "--pipe", "false",
+         "--logo-color-1", CIRCLE[2:-1], "--logo-color-2", LETTER[2:-1],
+         "--color-keys", "38;2;91;206;250", "--color-title", "38;2;245;169;184",
+         *args],
+        capture_output=True, text=True).stdout
+    lines = raw.rstrip("\n").split("\n")
+    rows = max((i + 1 for i, l in enumerate(lines) if CIRCLE in l or LETTER in l), default=0)
+
+    tty_ok = sys.stdout.isatty() and sys.stdin.isatty()
+    fits = len(lines) < shutil.get_terminal_size().lines
+    if not rows or not tty_ok or not fits:
+        print("\n".join(frame(lines, rows, 0.0)))
+        return
+
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    sys.stdout.write("\x1b[?25l")  # hide cursor
+    try:
+        tty.setcbreak(fd)
+        start = time.monotonic()
+        first = True
+        while True:
+            elapsed = time.monotonic() - start
+            if not first:
+                sys.stdout.write("\x1b[%dA\r" % len(lines))
+            sys.stdout.write("\n".join(frame(lines, rows, elapsed * 0.35)) + "\n")
+            sys.stdout.flush()
+            first = False
+            if key_pressed() or (not loop and elapsed >= DURATION):
+                break
+            time.sleep(1 / FPS)
+        while key_pressed():
+            os.read(fd, 64)  # swallow the key that stopped us
+    except KeyboardInterrupt:
+        pass
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        sys.stdout.write("\x1b[?25h\x1b[0m")
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,126 @@
+# Trans Night prompt — pairs with the Konsole TransNight profile
+"$schema" = 'https://starship.rs/config-schema.json'
+
+palette = "trans"
+add_newline = true
+
+format = """
+[╭─](fg:dim)\
+[](blue)\
+[ azel ](bg:blue fg:night bold)\
+[](bg:pink fg:blue)\
+$directory\
+[](fg:pink bg:white)\
+$git_branch\
+$git_status\
+[](fg:white bg:deep)\
+$python\
+$nodejs\
+$rust\
+$golang\
+$c\
+[](fg:deep)\
+$fill\
+$cmd_duration\
+$jobs\
+$battery\
+$time
+[╰─](fg:dim)$character"""
+
+[palettes.trans]
+blue = "#5BCEFA"
+pink = "#F5A9B8"
+white = "#FFFFFF"
+night = "#110E1E"
+deep = "#2A2344"
+dim = "#625882"
+mint = "#6EE7B7"
+red = "#FF5C8A"
+
+[os]
+disabled = false
+style = "bg:blue fg:night"
+format = "[ $symbol]($style)"
+
+[os.symbols]
+Fedora = ""
+
+[directory]
+style = "bg:pink fg:night bold"
+format = "[ $path ]($style)[$read_only]($read_only_style)"
+read_only = " 󰌾"
+read_only_style = "bg:pink fg:night"
+truncation_length = 3
+truncation_symbol = "…/"
+home_symbol = " ~"
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music" = " "
+"Pictures" = " "
+"Videos" = " "
+
+[git_branch]
+symbol = ""
+style = "bg:white fg:night"
+format = "[ $symbol $branch ]($style)"
+
+[git_status]
+style = "bg:white fg:night bold"
+format = "[($all_status$ahead_behind )]($style)"
+
+[python]
+symbol = ""
+style = "bg:deep fg:blue"
+format = "[ $symbol ($version) ]($style)"
+
+[nodejs]
+symbol = ""
+style = "bg:deep fg:mint"
+format = "[ $symbol ($version) ]($style)"
+
+[rust]
+symbol = ""
+style = "bg:deep fg:pink"
+format = "[ $symbol ($version) ]($style)"
+
+[golang]
+symbol = ""
+style = "bg:deep fg:blue"
+format = "[ $symbol ($version) ]($style)"
+
+[c]
+symbol = ""
+style = "bg:deep fg:blue"
+format = "[ $symbol ($version) ]($style)"
+
+[fill]
+symbol = " "
+
+[cmd_duration]
+min_time = 2000
+style = "fg:pink"
+format = "[󱎫 $duration ]($style)"
+
+[jobs]
+symbol = " "
+style = "fg:blue"
+format = "[$symbol$number ]($style)"
+
+[battery]
+format = "[$symbol$percentage ]($style)"
+[[battery.display]]
+threshold = 30
+style = "fg:red bold"
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "fg:dim"
+format = "[ $time]($style)"
+
+[character]
+success_symbol = "[❯](bold blue)[❯](bold pink)[❯](bold white)"
+error_symbol = "[❯❯❯](bold red)"
+vimcmd_symbol = "[❮❮❮](bold mint)"

@@ -1,0 +1,63 @@
+#!/usr/bin/python3
+# Builds a local copy of Plasma's desktop shell whose top panel looks like the macOS Tahoe
+# menu bar: no background, just white text and icons.
+# Runs before every plasmashell start (see plasma-plasmashell.service.d/tahoe-topbar.conf), so the
+# copy always follows the installed Plasma. If the patch no longer applies, the copy is removed and
+# the stock shell is used.
+
+import os
+import shutil
+import sys
+
+SYSTEM = "/usr/share/plasma/shells/org.kde.plasma.desktop"
+DATA = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+TARGET = os.path.join(DATA, "plasma/shells/org.kde.plasma.desktop")
+
+# (anchor in the stock Panel.qml, replacement); each anchor must occur exactly once
+PATCHES = [
+    ("Item {\n    id: root\n", """Item {
+    id: root
+
+    // tahoe-topbar: white-on-dark colours for a panel on the top edge
+    readonly property bool tahoeTopBar: containment?.plasmoid?.location === PlasmaCore.Types.TopEdge
+    Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+    Kirigami.Theme.inherit: !tahoeTopBar
+"""),
+    ("            return containment.plasmoid.backgroundHints;\n",
+     """            // tahoe-topbar: no background on the top panel, so Plasma asks KWin for no blur behind it
+            return root.tahoeTopBar ? PlasmaCore.Types.NoBackground : containment.plasmoid.backgroundHints;
+"""),
+]
+
+
+def main():
+    staging = TARGET + ".new"
+    shutil.rmtree(staging, ignore_errors=True)
+    shutil.copytree(SYSTEM, staging)
+
+    panel = os.path.join(staging, "contents/views/Panel.qml")
+    with open(panel) as f:
+        source = f.read()
+
+    if any(source.count(anchor) != 1 for anchor, _ in PATCHES):
+        shutil.rmtree(staging, ignore_errors=True)
+        shutil.rmtree(TARGET, ignore_errors=True)
+        print("tahoe-topbar: Panel.qml changed upstream, using the stock shell", file=sys.stderr)
+        return
+
+    for anchor, replacement in PATCHES:
+        source = source.replace(anchor, replacement, 1)
+    with open(panel, "w") as f:
+        f.write(source)
+
+    shutil.rmtree(TARGET, ignore_errors=True)
+    os.rename(staging, TARGET)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        # never block plasmashell from starting
+        shutil.rmtree(TARGET, ignore_errors=True)
+        print(f"tahoe-topbar: {e}", file=sys.stderr)

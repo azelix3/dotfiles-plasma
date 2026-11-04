@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "zoe" }],
+        "Category": "System Information",
+        "Description": "macOS-style Control Center",
+        "Icon": "preferences-system",
+        "Id": "org.zoe.controlcenter",
+        "License": "GPL-2.0+",
+        "Name": "Control Center",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

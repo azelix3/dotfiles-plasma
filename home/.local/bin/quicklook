@@ -1,0 +1,39 @@
+#!/bin/bash
+# Quick Look for Dolphin: previews a file in a borderless window (Space/Esc closes).
+f="$(realpath -- "$1")" || exit 1
+[ -e "$f" ] || exit 1
+
+# Toggle: a second press closes an already open preview
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/quicklook.pid"
+if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+    kill "$(cat "$pidfile")"; rm -f "$pidfile"; exit 0
+fi
+
+mime="$(file -b --mime-type -- "$f")"
+kind=info
+case "$mime" in
+    inode/directory) kind=folder ;;
+    image/*) kind=image ;;
+    video/*) kind=video ;;
+    audio/*) kind=audio ;;
+    application/pdf) kind=pdf ;;
+    text/*|application/json|application/xml|application/javascript|application/x-shellscript|application/toml|application/x-yaml|inode/x-empty) kind=text ;;
+esac
+case "${f,,}" in
+    *.md|*.conf|*.ini|*.log|*.desktop|*.qml|*.rs|*.toml|*.yaml|*.yml|*.ts|*.tsx|*.css) [ "$kind" = info ] && kind=text ;;
+esac
+
+textfile=""
+if [ "$kind" = text ]; then
+    textfile="${XDG_RUNTIME_DIR:-/tmp}/quicklook-text.txt"
+    head -c 524288 -- "$f" > "$textfile"
+fi
+
+size="$(du -sh -- "$f" 2>/dev/null | cut -f1)"
+modified="$(date -r "$f" '+%Y-%m-%d %H:%M')"
+
+QML_XHR_ALLOW_FILE_READ=1 exec /usr/bin/qml6 --apptype gui "$HOME/.local/share/quicklook/quicklook.qml" -- \
+    "$f" "$kind" "$mime" "$textfile" "$size" "$modified" &
+echo $! > "$pidfile"
+wait
+rm -f "$pidfile"

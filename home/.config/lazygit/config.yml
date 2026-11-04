@@ -1,0 +1,12 @@
+# lazygit in Trans Night colors
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  theme:
+    activeBorderColor: ['#F5A9B8', bold]
+    inactiveBorderColor: ['#625882']
+    selectedLineBgColor: ['#2A2344']
+    optionsTextColor: ['#5BCEFA']
+    cherryPickedCommitFgColor: ['#5BCEFA']
+    cherryPickedCommitBgColor: ['#2A2344']
+    unstagedChangesColor: ['#FF5C8A']

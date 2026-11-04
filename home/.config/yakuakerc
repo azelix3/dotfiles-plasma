@@ -1,0 +1,13 @@
+[Appearance]
+BackgroundColorOpacity=0
+Blur=false
+Translucency=true
+
+[Desktop Entry]
+DefaultProfile=TransNight.profile
+
+[Dialogs]
+FirstRun=false
+
+[Window]
+Height=100

@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "azel" }],
+        "Category": "Windows and Tasks",
+        "Description": "Thin macOS-style divider line for the dock",
+        "Icon": "distribute-horizontal-x",
+        "Id": "org.azel.dockseparator",
+        "License": "GPL-2.0+",
+        "Name": "Dock Separator",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

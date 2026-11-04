@@ -1,0 +1,7 @@
+[Desktop Entry]
+Comment=Expanding notch with media controls, clock and battery
+Exec=env QT_QPA_PLATFORMTHEME=kde /home/azel/.local/bin/dynamic-island
+Icon=video-display
+Name=Dynamic Island
+Type=Application
+X-KDE-autostart-phase=2

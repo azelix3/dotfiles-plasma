@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TikTok Controller
+Comment=Control TikTok on your phone with an Xbox controller button
+Exec=/home/azel/.local/share/tiktok-controller/venv/bin/python /home/azel/.local/share/tiktok-controller/app.py
+Icon=input-gaming
+Terminal=false
+X-GNOME-Autostart-enabled=true

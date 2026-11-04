@@ -1,0 +1,19 @@
+# ble.sh colors (Trans Night)
+ble-face auto_complete='fg=#625882'
+ble-face syntax_command='fg=#5BCEFA,bold'
+ble-face command_builtin='fg=#5BCEFA,bold'
+ble-face command_alias='fg=#5BCEFA'
+ble-face command_function='fg=#5BCEFA'
+ble-face command_file='fg=#5BCEFA'
+ble-face syntax_error='fg=#FF5C8A,bold'
+ble-face command_keyword='fg=#F5A9B8,bold'
+ble-face syntax_quoted='fg=#6EE7B7'
+ble-face syntax_quotation='fg=#6EE7B7'
+ble-face syntax_varname='fg=#F5A9B8'
+ble-face varname_unset='fg=#F5A9B8'
+ble-face filename_directory='fg=#F5A9B8,underline'
+ble-face filename_ls_colors='underline'
+ble-face syntax_comment='fg=#625882,italic'
+ble-face region_insert='bg=#2A2344'
+bleopt exec_errexit_mark=
+bleopt prompt_ruler=

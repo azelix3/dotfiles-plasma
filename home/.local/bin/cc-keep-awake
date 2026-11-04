@@ -1,0 +1,18 @@
+#!/usr/bin/python3 -I
+# Keeps the screen on and the PC from sleeping until killed (the Control Center's
+# Keep Awake toggle). Inhibitions belong to this D-Bus connection, so they end with the process.
+import signal
+import dbus
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+DBusGMainLoop(set_as_default=True)
+bus = dbus.SessionBus()
+reason = "Keep Awake from the Control Center"
+bus.get_object("org.freedesktop.PowerManagement", "/org/freedesktop/PowerManagement/Inhibit") \
+   .Inhibit("Control Center", reason, dbus_interface="org.freedesktop.PowerManagement.Inhibit")
+bus.get_object("org.freedesktop.ScreenSaver", "/ScreenSaver") \
+   .Inhibit("Control Center", reason, dbus_interface="org.freedesktop.ScreenSaver")
+loop = GLib.MainLoop()
+signal.signal(signal.SIGTERM, lambda *a: loop.quit())
+loop.run()

@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(dynamic-island LANGUAGES CXX)
+set(CMAKE_AUTOMOC ON)
+find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick)
+add_executable(dynamic-island main.cpp)
+target_link_libraries(dynamic-island Qt6::Gui Qt6::Qml Qt6::Quick)
+install(TARGETS dynamic-island DESTINATION bin)

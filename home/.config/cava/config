@@ -1,0 +1,17 @@
+# cava in trans flag colors (blue -> pink -> white -> pink -> blue, bottom to top)
+[general]
+framerate = 60
+bar_width = 2
+bar_spacing = 1
+
+[color]
+gradient = 1
+gradient_count = 5
+gradient_color_1 = '#5BCEFA'
+gradient_color_2 = '#F5A9B8'
+gradient_color_3 = '#FFFFFF'
+gradient_color_4 = '#F5A9B8'
+gradient_color_5 = '#5BCEFA'
+
+[smoothing]
+noise_reduction = 77

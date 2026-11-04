@@ -1,0 +1,11 @@
+[Unit]
+Description=Switch the monitor to 1280x1080 while CS2 is running
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/cs2-resolution-watch
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

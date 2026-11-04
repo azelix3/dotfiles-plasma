@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [{ "Name": "azel" }],
+        "Category": "Global Themes (Plasma 6)",
+        "Description": "Arch logo over a blurred copy of the current desktop wallpaper",
+        "Id": "org.azel.archsplash",
+        "License": "GPLv3",
+        "Name": "Arch Blur Splash"
+    },
+    "X-KDE-fallbackPackage": "org.kde.breeze.desktop",
+    "X-Plasma-APIVersion": "2"
+}

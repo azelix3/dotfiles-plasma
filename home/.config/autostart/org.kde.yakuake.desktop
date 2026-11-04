@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Yakuake
+Comment=Drop-down terminal, started at login so its F12 shortcut works
+Exec=flatpak run org.kde.yakuake
+Icon=org.kde.yakuake
+X-Flatpak=org.kde.yakuake
+X-KDE-autostart-phase=2

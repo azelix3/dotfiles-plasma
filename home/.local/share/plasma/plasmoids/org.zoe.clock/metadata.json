@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "zoe" }],
+        "Category": "Date and Time",
+        "Description": "macOS-style date and time with Notification Center",
+        "Icon": "preferences-system-time",
+        "Id": "org.zoe.clock",
+        "License": "GPL-2.0+",
+        "Name": "Menu Bar Clock",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

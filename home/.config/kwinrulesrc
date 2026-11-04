@@ -1,0 +1,19 @@
+[General]
+Order=liquid-glass-qml-apps,cs2-no-minimize
+
+[cs2-no-minimize]
+Description=CS2: keep rendering when alt-tabbed (block SDL's minimize on focus loss)
+minimize=false
+minimizerule=2
+wmclass=cs2
+wmclassmatch=1
+
+[liquid-glass-qml-apps]
+Description=Liquid Glass: translucent QML apps
+opacityactive=84
+opacityactiverule=2
+opacityinactive=78
+opacityinactiverule=2
+wmclass=systemsettings|plasma-discover|plasma-systemmonitor|kinfocenter|org.kde.discover|org.kde.plasma-systemmonitor|org.kde.kinfocenter
+wmclasscomplete=false
+wmclassmatch=3

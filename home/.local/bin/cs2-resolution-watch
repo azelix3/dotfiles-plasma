@@ -1,0 +1,47 @@
+#!/bin/bash
+# Switches the monitor to 1280x1080 while CS2 is running and back to the previous
+# mode when it exits. Runs as the cs2-resolution-watch user service.
+# Also turns on a vibrance ICC profile for the game (KWin colour management, nothing
+# injected into CS2; regenerate with make-vibrance-icc <strength>) and back to sRGB after.
+
+OUTPUT=DP-2
+GAME_SIZE=1280x1080
+VIBRANCE_ICC=$HOME/.local/share/icc/cs2-vibrance.icc
+
+current_mode() {
+    kscreen-doctor -j | python3 -I -c "
+import json, sys
+for o in json.load(sys.stdin)['outputs']:
+    if o['name'] == '$OUTPUT':
+        print(o['currentModeId'])"
+}
+
+game_mode() {
+    kscreen-doctor -j | python3 -I -c "
+import json, sys
+w, h = map(int, '$GAME_SIZE'.split('x'))
+for o in json.load(sys.stdin)['outputs']:
+    if o['name'] == '$OUTPUT':
+        modes = [m for m in o['modes'] if (m['size']['width'], m['size']['height']) == (w, h)]
+        if modes:
+            print(max(modes, key=lambda m: m['refreshRate'])['id'])"
+}
+
+previous=""
+while true; do
+    if pgrep -x cs2 >/dev/null; then
+        if [ -z "$previous" ]; then
+            previous=$(current_mode)
+            mode=$(game_mode)
+            [ -n "$mode" ] && kscreen-doctor "output.$OUTPUT.mode.$mode" >/dev/null 2>&1
+            [ -f "$VIBRANCE_ICC" ] && kscreen-doctor "output.$OUTPUT.iccprofile.$VIBRANCE_ICC" "output.$OUTPUT.colorProfileSource.ICC" >/dev/null 2>&1
+        fi
+        sleep 1
+    else
+        if [ -n "$previous" ]; then
+            kscreen-doctor "output.$OUTPUT.mode.$previous" "output.$OUTPUT.colorProfileSource.sRGB" >/dev/null 2>&1
+            previous=""
+        fi
+        sleep 0.5
+    fi
+done

@@ -1,0 +1,798 @@
+/**
+ * @name Liquid Glass
+ * @description Pure liquid glass for Discord: clear frosted glass, bevels and springy motion, no color.
+ * @author azel
+ * @version 4.0.0
+ */
+
+/* ==========================================================================
+   No color: every highlight is clear glass
+   ========================================================================== */
+
+:root {
+  --lg-light-1: rgba(255, 255, 255, 0.34);   /* soft light fields the glass refracts */
+  --lg-light-2: rgba(255, 255, 255, 0.22);
+  --lg-light-3: rgba(255, 255, 255, 0.28);
+  --lg-light-4: rgba(255, 255, 255, 0.16);
+  --lg-glow: rgba(255, 255, 255, 0.16);
+  --lg-ring: rgba(255, 255, 255, 0.32);
+  --lg-select-bg: radial-gradient(120% 160% at 0% 0%, rgba(255, 255, 255, 0.2), transparent 60%),
+                  linear-gradient(90deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.06));
+  --lg-select-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+                      0 6px 18px -8px rgba(0, 0, 0, 0.6);
+  --lg-pill-bg: radial-gradient(120% 140% at 50% -20%, rgba(255, 255, 255, 0.3), transparent 55%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
+  --lg-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+                    0 6px 18px -8px rgba(0, 0, 0, 0.6);
+}
+
+/* ==========================================================================
+   Tokens: identical to the Steam theme's
+   ========================================================================== */
+
+:root {
+  --lg-base: #070707;
+  --lg-canvas: rgba(7, 7, 7, 0.62);   /* window tint; lower alpha = more see-through */
+  --lg-text: rgba(255, 255, 255, 0.94);
+  --lg-text-dim: rgba(240, 240, 240, 0.62);
+  --lg-fill: rgba(255, 255, 255, 0.055);
+  --lg-fill-hover: rgba(255, 255, 255, 0.11);
+  --lg-fill-strong: rgba(255, 255, 255, 0.16);
+  --lg-blur: 32px;
+  --lg-sat: 160%;
+  --lg-radius: 20px;
+  --lg-radius-sm: 12px;
+  --lg-gap: 8px;
+  --lg-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --lg-surface: linear-gradient(160deg, rgba(255, 255, 255, 0.10) 0%,
+                rgba(255, 255, 255, 0.035) 38%, rgba(255, 255, 255, 0.02) 100%);
+  --lg-rim: inset 1px 1px 0 -0.5px rgba(255, 255, 255, 0.42),
+            inset -1px -1px 0 -0.5px rgba(255, 255, 255, 0.16),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+            inset 0 0 22px rgba(255, 255, 255, 0.035);
+  --lg-drop: 0 24px 60px -22px rgba(0, 0, 0, 0.7), 0 2px 10px -2px rgba(0, 0, 0, 0.25);
+  --lg-glass: linear-gradient(165deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 40%,
+              rgba(255, 255, 255, 0.025) 100%), rgba(150, 150, 150, 0.07);
+  --lg-edge: linear-gradient(150deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.16) 16%,
+             rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.05) 68%, rgba(255, 255, 255, 0.32));
+  --lg-menu: linear-gradient(165deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02) 40%, transparent 70%),
+             radial-gradient(130% 100% at 0% 0%, rgba(255, 255, 255, 0.06), transparent 65%),
+             rgba(22, 22, 22, 0.94);
+  --lg-menu-rim: inset 1px 1px 0 -0.5px rgba(255, 255, 255, 0.55),
+                 inset -1px -1px 0 -0.5px rgba(255, 255, 255, 0.18),
+                 inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Discord's surfaces -> the Steam canvas and glass. Theme classes also sit on
+   nested regions, so the overrides go on each. */
+:root,
+.theme-dark,
+.theme-darker,
+.theme-midnight,
+.theme-light {
+  --background-base-lowest: transparent;
+  --background-base-lower: transparent;
+  --background-base-low: transparent;
+  --background-surface-high: rgba(22, 22, 22, 0.94);
+  --background-surface-higher: rgba(22, 22, 22, 0.94);
+  --background-surface-highest: rgba(28, 28, 28, 0.94);
+  --background-secondary-alt: transparent;
+  --bg-surface-raised: rgba(22, 22, 22, 0.94);
+  --app-frame-background: transparent;
+  --app-frame-border: rgba(255, 255, 255, 0.07);
+  --chat-background-default: transparent;
+  --channel-background-default: transparent;
+  --home-background: transparent;
+  --chat-border: rgba(255, 255, 255, 0.07);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --card-background-default: var(--lg-fill);
+  --card-border-default: rgba(255, 255, 255, 0.07);
+  --embed-background: var(--lg-fill);
+  --embed-background-alternate: var(--lg-fill);
+  --channeltextarea-background: transparent;
+  --modal-background: transparent;
+  --modal-footer-background: transparent;
+  --user-profile-overlay-background: rgba(22, 22, 22, 0.9);
+  --user-profile-toolbar-background: rgba(22, 22, 22, 0.9);
+  --input-background-default: rgba(255, 255, 255, 0.06);
+  --background-mod-subtle: var(--lg-fill);
+  --background-mod-normal: var(--lg-fill-hover);
+  --background-mod-strong: var(--lg-fill-strong);
+  --message-background-hover: rgba(255, 255, 255, 0.035);
+  --mention-background: rgba(255, 255, 255, 0.16);
+  --mention-foreground: #fff;
+  --message-highlight-background-default: rgba(255, 255, 255, 0.06);
+  --message-mentioned-background-default: rgba(255, 255, 255, 0.05);
+  --message-mentioned-background-hover: rgba(255, 255, 255, 0.08);
+  --scrollbar-auto-scrollbar-color-track: transparent;
+  --scrollbar-auto-thumb: rgba(255, 255, 255, 0.18);
+  --scrollbar-thin-thumb: rgba(255, 255, 255, 0.18);
+  --text-link: #ececec;
+  /* Discord's blurple, everywhere it surfaces, becomes glass */
+  --brand-500: #606060;
+  --brand-560: #565656;
+  --brand-600: #4c4c4c;
+  --brand-360: #cccccc;
+  --background-brand: rgba(255, 255, 255, 0.18);
+  --text-brand: #ececec;
+  --control-brand-foreground: #ececec;
+  --control-brand-foreground-new: #ececec;
+  --control-primary-background-default: rgba(255, 255, 255, 0.16);
+  --control-primary-background-hover: rgba(255, 255, 255, 0.22);
+  --control-primary-background-active: rgba(255, 255, 255, 0.12);
+  --control-primary-border-default: rgba(255, 255, 255, 0.1);
+  --control-primary-border-hover: rgba(255, 255, 255, 0.14);
+  --control-primary-border-active: rgba(255, 255, 255, 0.1);
+  --control-primary-text-default: #fff;
+  --control-primary-text-hover: #fff;
+  --control-primary-text-active: #fff;
+  --interactive-accent-background-hover: rgba(255, 255, 255, 0.16);
+  --interactive-accent-background-selected: rgba(255, 255, 255, 0.18);
+  --interactive-accent-background-active: rgba(255, 255, 255, 0.12);
+  --switch-background-selected-default: rgba(255, 255, 255, 0.42);
+  --switch-background-selected-hover: rgba(255, 255, 255, 0.5);
+  --switch-background-active: rgba(255, 255, 255, 0.3);
+  --checkbox-background-selected-default: rgba(255, 255, 255, 0.42);
+  --checkbox-background-selected-hover: rgba(255, 255, 255, 0.5);
+  --checkbox-background-active: rgba(255, 255, 255, 0.3);
+  --radio-background-selected-default: rgba(255, 255, 255, 0.42);
+  --radio-background-selected-hover: rgba(255, 255, 255, 0.5);
+  --input-border-active: rgba(255, 255, 255, 0.32);
+  --border-focus: rgba(255, 255, 255, 0.32);
+  --progressbar-indicator-background: rgba(255, 255, 255, 0.6);
+  --badge-primary-background: rgba(255, 255, 255, 0.2);
+  --togglebutton-border-selected: rgba(255, 255, 255, 0.32);
+  --togglebutton-background-selected: rgba(255, 255, 255, 0.12);
+  --reaction-border-reacted-default: rgba(255, 255, 255, 0.3);
+  --reaction-background-reacted-default: rgba(255, 255, 255, 0.14);
+}
+/* Steam has no light mode. Discord's Light theme gets the same dark canvas,
+   so its text switches to the light tones to stay readable. */
+.theme-light {
+  --text-default: rgba(255, 255, 255, 0.94);
+  --text-normal: rgba(255, 255, 255, 0.94);
+  --text-muted: rgba(240, 240, 240, 0.62);
+  --header-primary: #fff;
+  --header-secondary: rgba(240, 240, 240, 0.72);
+  --interactive-normal: rgba(240, 240, 240, 0.72);
+  --interactive-hover: #fff;
+  --interactive-active: #fff;
+  --channels-default: rgba(240, 240, 240, 0.62);
+}
+
+/* ==========================================================================
+   Canvas: the window is the wallpaper under the glass
+   ========================================================================== */
+
+html,
+body,
+#app-mount {
+  background: transparent !important;
+}
+
+[class*="bg__"] {
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 120%, rgba(255, 255, 255, 0.04), transparent 60%),
+    var(--lg-canvas) !important;
+}
+/* the four drifting color fields */
+[class*="bg__"]::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: screen;
+  will-change: transform;
+  background:
+    radial-gradient(35vmax 35vmax at 12% 6%, var(--lg-light-1), transparent 70%),
+    radial-gradient(35vmax 35vmax at 92% 22%, var(--lg-light-2), transparent 70%),
+    radial-gradient(35vmax 35vmax at 38% 104%, var(--lg-light-3), transparent 70%),
+    radial-gradient(35vmax 35vmax at 86% 98%, var(--lg-light-4), transparent 70%);
+  animation: lg-drift 70s ease-in-out infinite alternate paused;
+}
+/* vignette and film grain, like Steam's */
+[class*="bg__"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E"),
+    radial-gradient(150% 110% at 50% 10%, transparent 40%, rgba(0, 0, 0, 0.35) 100%),
+    linear-gradient(180deg, rgba(7, 7, 7, 0.08), rgba(7, 7, 7, 0.25));
+}
+/* The drift only runs while Discord is focused: an idle window shouldn't keep
+   every glass panel re-blurring (the same reason Steam's drift is throttled). */
+html.full-motion.app-focused [class*="bg__"]::before { animation-play-state: running; }
+@keyframes lg-drift {
+  0%   { transform: translate(0, 0) scale(1); }
+  25%  { transform: translate(5vmax, -4vmax) scale(1.1); }
+  50%  { transform: translate(-3vmax, 5vmax) scale(0.96); }
+  75%  { transform: translate(4vmax, 3vmax) scale(1.12); }
+  100% { transform: translate(-5vmax, -2vmax) scale(1.04); }
+}
+
+/* opaque Discord layers -> transparent so the canvas shows through */
+[class*="app__"],
+[class*="layers__"],
+[class*="baseLayer__"],
+[class*="baseLayer__"] > div,
+[class*="base__"],
+[class*="base__"] > [class*="content__"],
+nav[class*="guilds__"],
+[class*="sidebarList__"],
+[class*="chat_"]:not([class*="chatContent_"]),
+[class*="base__"] > [class*="bar_"] {
+  background: transparent !important;
+}
+
+/* ==========================================================================
+   The glass recipe, shared by every major surface (Steam's)
+   ========================================================================== */
+
+[class*="base__"] > [class*="content__"] > [class*="sidebar__"],
+[class*="base__"] > [class*="content__"] > [class*="page_"],
+section[class*="panels__"] {
+  background: var(--lg-glass) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.12);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    var(--lg-drop) !important;
+  border: none !important;
+}
+/* the bevel: a 1px gradient ring that fades around the shape. Discord already uses
+   the sidebar's ::after for an 8px strip, so its height and inline insets are reset
+   too (left alone, the ring was 8px tall and its lower edge showed as a line). */
+[class*="base__"] > [class*="content__"] > [class*="sidebar__"]::after,
+[class*="base__"] > [class*="content__"] > [class*="page_"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  z-index: 10;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--lg-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* ---------- top bar: Steam's smoke gradient */
+
+[class*="base__"] > [class*="bar_"] {
+  background: linear-gradient(180deg, rgba(7, 7, 7, 0.35), rgba(7, 7, 7, 0)) !important;
+}
+[class*="winButton_"] {
+  border-radius: 50%;
+  transform: scale(0.78);
+  transition: background 0.25s var(--lg-ease), transform 0.4s var(--lg-spring) !important;
+}
+[class*="winButton_"]:hover {
+  background: var(--lg-fill-strong) !important;
+  transform: scale(0.9);
+}
+[class*="winButton_"][class*="winButtonClose_"]:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+[class*="base__"] > [class*="bar_"] [class*="trailing_"] > :not([class*="winButtons_"]) :is(button, [role="button"]) {
+  border-radius: 999px !important;
+  transition: transform 0.4s var(--lg-spring), background 0.25s var(--lg-ease) !important;
+}
+[class*="base__"] > [class*="bar_"] [class*="trailing_"] > :not([class*="winButtons_"]) :is(button, [role="button"]):hover {
+  background: var(--lg-surface), rgba(255, 255, 255, 0.12) !important;
+  box-shadow: var(--lg-rim);
+  transform: translateY(-1px) scale(1.06);
+}
+
+/* ==========================================================================
+   Left panel: servers + channels in one glass card (Steam's sidebar)
+   ========================================================================== */
+
+/* The gaps around the cards are the container's padding, not margins on the cards:
+   Discord sizes them at full width/height, so margins pushed the chat card's right
+   and bottom edges (and its rounded corner) out of the window. */
+[class*="base__"] > [class*="content__"] {
+  box-sizing: border-box;
+  padding: 0 var(--lg-gap) var(--lg-gap);
+  /* columns only: this is a grid with extra rows, and a row gap pushed the chat
+     card down out of line with the sidebar */
+  row-gap: 0 !important;
+  column-gap: var(--lg-gap) !important;
+}
+[class*="base__"] > [class*="content__"] > [class*="sidebar__"] {
+  position: relative;
+  margin: 0 !important;
+  border-radius: var(--lg-radius) !important;
+  overflow: hidden;
+  animation: lg-rise 0.7s var(--lg-ease) both;
+}
+[class*="sidebarList__"] {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+/* rows (and server icons) dissolve into the glass at the list's edges; the lists
+   start a little below the card's rounded top so nothing sits under the corner */
+nav[class*="guilds__"] [class*="scroller_"],
+[class*="sidebarList__"] [class*="scroller_"] {
+  -webkit-mask: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 28px), transparent);
+  mask: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 28px), transparent);
+}
+nav[class*="guilds__"] [class*="scroller_"] { padding-top: 10px !important; }
+[class*="sidebarList__"] { padding-top: 6px; box-sizing: border-box; }
+
+/* server icons: springy capsules */
+[class*="blobContainer_"] {
+  transition: transform 0.45s var(--lg-spring), filter 0.4s var(--lg-ease);
+}
+[class*="listItem_"]:hover [class*="blobContainer_"] { transform: scale(1.06); }
+[class*="listItem_"]:active [class*="blobContainer_"] { transform: scale(0.94); }
+[class*="listItem_"]:has([class*="selected_"]) [class*="blobContainer_"] {
+  filter: drop-shadow(0 0 10px var(--lg-glow));
+}
+/* the selection pill: Steam's liquid nav pill */
+nav[class*="guilds__"] [class*="listItem_"] > [class*="overlay_"] > span[class*="item_"] {
+  background:
+    linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.75)) !important;
+  box-shadow: 0 0 10px -1px var(--lg-glow);
+  transition: height 0.45s var(--lg-spring), opacity 0.3s var(--lg-ease) !important;
+}
+[class*="folder_"],
+[class*="expandedFolderBackground_"] {
+  background: var(--lg-surface), var(--lg-fill) !important;
+  box-shadow: var(--lg-rim) !important;
+  border-radius: 14px !important;
+}
+
+/* channel and DM rows: Steam's game list rows */
+[class*="sidebarList__"] [class*="interactive_"],
+[class*="containerDefault_"] [class*="link_"] {
+  margin-inline: 6px;
+  border-radius: 9px !important;
+  transition: background 0.22s var(--lg-ease), transform 0.4s var(--lg-spring), box-shadow 0.3s var(--lg-ease) !important;
+}
+[class*="sidebarList__"] [class*="interactive_"]:hover {
+  background: var(--lg-fill-hover) !important;
+  transform: translateX(3px);
+}
+[class*="sidebarList__"] [class*="interactive_"]:active { transform: translateX(3px) scale(0.97); }
+[class*="sidebarList__"] [class*="interactive_"][class*="selected_"],
+[class*="modeSelected_"] [class*="link_"] {
+  background:
+    var(--lg-select-bg) !important;
+  box-shadow: var(--lg-select-shadow) !important;
+}
+[class*="sidebarList__"] [class*="interactive_"][class*="selected_"] *,
+[class*="modeSelected_"] [class*="link_"] * {
+  color: #fff !important;
+}
+/* category names: Steam's section headers */
+[class*="containerDefault_"] [class*="mainContent_"] > h3[class*="name_"],
+[class*="privateChannelsHeaderContainer_"] [class*="headerText_"],
+[class*="membersGroup_"] {
+  letter-spacing: 0.14em !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  color: var(--lg-text-dim) !important;
+}
+
+/* user panel: Steam's floating dock. The channel list scrolls under it, so it
+   needs real frosting rather than the panels' thin tint. */
+section[class*="panels__"] {
+  border-radius: var(--lg-radius) !important;
+  background: var(--lg-glass), rgba(16, 16, 16, 0.72) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(var(--lg-sat)) !important;
+  backdrop-filter: blur(24px) saturate(var(--lg-sat)) !important;
+  box-shadow: var(--lg-rim), var(--lg-drop) !important;
+}
+section[class*="panels__"] :is(button, [role="button"]) {
+  border-radius: 999px !important;
+  transition: background 0.25s var(--lg-ease), transform 0.4s var(--lg-spring) !important;
+}
+section[class*="panels__"] :is(button, [role="button"]):hover { background: var(--lg-fill-hover) !important; }
+section[class*="panels__"] :is(button, [role="button"]):active { transform: scale(0.94); }
+
+/* ==========================================================================
+   Main panel: the chat is a glass card (Steam's app details sections)
+   ========================================================================== */
+
+[class*="base__"] > [class*="content__"] > [class*="page_"] {
+  position: relative;
+  margin: 0 !important;
+  min-width: 0;
+  border-radius: var(--lg-radius) !important;
+  overflow: hidden;
+  animation: lg-rise 0.7s 0.05s var(--lg-ease) both;
+}
+[class*="base__"] > [class*="content__"] > [class*="page_"] > div,
+[class*="base__"] > [class*="content__"] > [class*="page_"] main,
+[class*="base__"] > [class*="content__"] > [class*="page_"] [class*="content_"]:not([class*="scrollerContent"]) {
+  background: transparent !important;
+}
+[class*="subtitleContainer_"],
+[class*="subtitleContainer_"] section[class*="title_"] {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+}
+[class*="membersWrap_"],
+[class*="members_"],
+aside[class*="profilePanel_"],
+[class*="userPanelOuter_"] {
+  background: rgba(255, 255, 255, 0.025) !important;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+[class*="member_"] [class*="layout_"] {
+  border-radius: 9px !important;
+  transition: background 0.22s var(--lg-ease), transform 0.4s var(--lg-spring) !important;
+}
+[class*="member_"]:hover [class*="layout_"] {
+  background: var(--lg-fill-hover) !important;
+  transform: translateX(-3px);
+}
+
+/* messages */
+li[class*="messageListItem_"] > [class*="message_"] {
+  border-radius: var(--lg-radius-sm);
+  margin-inline: 8px;
+  transition: background 0.22s var(--lg-ease);
+}
+li[class*="messageListItem_"] > [class*="message_"]:hover {
+  background: var(--lg-fill) !important;
+}
+.full-motion li[class*="messageListItem_"]:last-of-type {
+  animation: lg-rise 0.6s var(--lg-ease) both;
+}
+[class*="mentioned_"] {
+  box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* embeds, images, code: rounded capsules with Steam's capsule depth */
+article[class*="embed"],
+[class*="embedFull_"],
+[class*="attachment_"] {
+  background: var(--lg-fill) !important;
+  border-radius: 12px !important;
+  border-top: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+[class*="imageWrapper_"],
+[class*="mosaicItem_"] {
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: transform 0.6s var(--lg-spring), box-shadow 0.4s var(--lg-ease);
+}
+[class*="imageWrapper_"]:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 50px -12px rgba(0, 0, 0, 0.7),
+              0 0 30px -12px var(--lg-glow),
+              inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+pre code,
+[class*="markup_"] code.inline {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+[class*="reaction_"] {
+  border-radius: 999px !important;
+  background: var(--lg-surface), rgba(255, 255, 255, 0.05) !important;
+  box-shadow: var(--lg-rim) !important;
+  transition: transform 0.4s var(--lg-spring), background 0.25s var(--lg-ease) !important;
+}
+[class*="reaction_"]:hover { transform: translateY(-1px) scale(1.06); }
+[class*="reaction_"]:active { transform: scale(0.92); }
+[class*="reaction_"][class*="reactionMe_"] {
+  background: var(--lg-pill-bg) !important;
+  box-shadow: var(--lg-pill-shadow) !important;
+}
+
+/* message box: Steam's glassy play bar */
+form[class*="form_"] [class*="channelTextArea_"] {
+  border: none !important;
+  border-radius: var(--lg-radius) !important;
+  background: var(--lg-glass) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.12);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    var(--lg-rim),
+    var(--lg-drop) !important;
+  transition: box-shadow 0.3s var(--lg-ease);
+}
+form[class*="form_"] [class*="channelTextArea_"] [class*="scrollableContainer_"] {
+  background: transparent !important;
+}
+form[class*="form_"] [class*="channelTextArea_"]:focus-within {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    var(--lg-rim),
+    0 0 0 1px var(--lg-ring),
+    0 0 18px -8px var(--lg-glow),
+    var(--lg-drop) !important;
+}
+[class*="channelTextArea_"] [class*="buttons_"] :is(button, [role="button"]) {
+  border-radius: 50% !important;
+  transition: transform 0.4s var(--lg-spring), background 0.25s var(--lg-ease) !important;
+}
+[class*="channelTextArea_"] [class*="buttons_"] :is(button, [role="button"]):hover { transform: scale(1.1); }
+
+/* ==========================================================================
+   Controls: Steam's DialogButton, inputs and dropdowns
+   ========================================================================== */
+
+button[class*="button_"]:is([class*="primary_"], [class*="secondary_"], [class*="lookFilled_"], [class*="critical"], [class*="positive"]) {
+  position: relative;
+  overflow: hidden;
+  border: none !important;
+  border-radius: 999px !important;
+  transition: transform 0.4s var(--lg-spring), background 0.25s var(--lg-ease), box-shadow 0.3s !important;
+}
+button[class*="button_"][class*="secondary_"] {
+  background: var(--lg-surface), rgba(255, 255, 255, 0.08) !important;
+  box-shadow: var(--lg-rim) !important;
+}
+button[class*="button_"][class*="secondary_"]:hover:not(:disabled) {
+  background: var(--lg-surface), rgba(255, 255, 255, 0.16) !important;
+}
+button[class*="button_"]:is([class*="primary_"], [class*="lookFilled_"][class*="colorBrand_"]) {
+  background: var(--lg-pill-bg), rgba(255, 255, 255, 0.06) !important;
+  color: #fff !important;
+  box-shadow: var(--lg-pill-shadow) !important;
+}
+button[class*="button_"]:is([class*="primary_"], [class*="secondary_"], [class*="lookFilled_"]):hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.03);
+}
+button[class*="button_"]:is([class*="primary_"], [class*="secondary_"], [class*="lookFilled_"]):active:not(:disabled) {
+  transform: scale(0.96);
+}
+/* Steam's Play shimmer on primary buttons */
+button[class*="button_"]:is([class*="primary_"], [class*="lookFilled_"][class*="colorBrand_"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+html.full-motion.app-focused button[class*="button_"]:is([class*="primary_"], [class*="lookFilled_"][class*="colorBrand_"])::before {
+  animation: lg-shimmer 4.5s 1.2s var(--lg-ease) infinite;
+}
+
+/* Discord nests a field as wrapper > bare input; only the innermost wrapper is the
+   pill, everything else inside stays clear (styling every layer stacked boxes). */
+:is(div, label):has(> input[class*="input"]),
+textarea[class*="textArea"],
+[class*="searchBar_"] {
+  border-radius: 999px !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: none !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.08) !important;
+  transition: background 0.3s var(--lg-ease), box-shadow 0.3s var(--lg-ease) !important;
+}
+textarea[class*="textArea"] { border-radius: var(--lg-radius-sm) !important; }
+input[class*="input"],
+:is(div, label):has(> input[class*="input"]) :is(div, label):has(> input[class*="input"]) {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+:is(div, label):has(> input[class*="input"]:focus),
+[class*="searchBar_"]:focus-within {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3),
+              0 0 0 1px var(--lg-ring),
+              0 0 18px -8px var(--lg-glow) !important;
+}
+[class*="select_"]:not([class*="selected"]) {
+  border-radius: 999px !important;
+  border: none !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 14px -6px rgba(0, 0, 0, 0.5) !important;
+}
+[class*="tabBar_"] [role="tab"],
+[class*="tabBar_"] [class*="item_"] {
+  border-radius: 999px !important;
+  transition: background 0.25s var(--lg-ease), transform 0.4s var(--lg-spring) !important;
+}
+[class*="tabBar_"] [class*="item_"][class*="selected_"] {
+  background:
+    var(--lg-pill-bg) !important;
+  box-shadow: var(--lg-pill-shadow) !important;
+  color: #fff !important;
+}
+
+/* Friends header: "Add Friend" is a clear glass pill like the selected tab, not
+   Discord's blurple button (its hover text turned green, its selection blurple). */
+[class*="tabBar_"] [class*="addFriend_"][class*="addFriend_"][class*="addFriend_"] {
+  background: var(--lg-pill-bg), rgba(255, 255, 255, 0.06) !important;
+  box-shadow: var(--lg-pill-shadow) !important;
+  border: none !important;
+  color: #fff !important;
+}
+[class*="tabBar_"] [class*="addFriend_"][class*="addFriend_"][class*="addFriend_"]:hover {
+  background: var(--lg-pill-bg), rgba(255, 255, 255, 0.14) !important;
+  color: #fff !important;
+}
+[class*="tabBar_"] [class*="addFriend_"][class*="addFriend_"][class*="addFriend_"][aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+  color: #fff !important;
+}
+
+/* ==========================================================================
+   Menus, tooltips, popouts, modals (Steam's context menus and dialogs)
+   ========================================================================== */
+
+[role="menu"],
+[class*="autocomplete_"] {
+  border: none !important;
+  border-radius: 16px !important;
+  padding: 5px !important;
+  background: var(--lg-menu) !important;
+  box-shadow: var(--lg-menu-rim), 0 24px 60px -18px rgba(0, 0, 0, 0.7) !important;
+  transform-origin: top left;
+}
+.full-motion [role="menu"],
+.full-motion [class*="autocomplete_"] {
+  animation: lg-pop 0.38s var(--lg-spring) both;
+}
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
+  border-radius: 11px !important;
+  padding-left: 14px !important;
+  transition: background 0.18s var(--lg-ease), padding-left 0.3s var(--lg-spring) !important;
+}
+[role="menu"] [class*="focused_"] {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 60%),
+    rgba(255, 255, 255, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: #fff !important;
+  padding-left: 18px !important;
+}
+[role="menu"] [class*="focused_"] * { color: #fff !important; }
+[role="menu"] [role="separator"] { border-color: rgba(255, 255, 255, 0.08) !important; }
+
+/* tooltips: the frosted capsule from the Steam title bar */
+[class*="tooltip_"][class*="tooltipPrimary_"] {
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  color: var(--lg-text) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  background: var(--lg-surface), rgba(16, 16, 16, 0.42) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  backdrop-filter: blur(22px) saturate(120%);
+  box-shadow: var(--lg-rim), 0 8px 24px -10px rgba(0, 0, 0, 0.55) !important;
+}
+.full-motion [class*="tooltip_"][class*="tooltipPrimary_"] { animation: lg-pop 0.3s var(--lg-spring) both; }
+[class*="tooltipPointer_"] { display: none !important; }
+
+/* popouts and profile cards */
+[class*="popout_"]:not([class*="popoutHeader"]),
+[class*="userPopoutOuter_"],
+[class*="userProfileOuter_"],
+[role="dialog"]:not([class*="layer_"]):not(:has([role="dialog"])):not(:has(aside[class*="sidebar_"] nav)) {
+  border: none !important;
+  border-radius: var(--lg-radius) !important;
+  background: var(--lg-menu) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  box-shadow: var(--lg-menu-rim), var(--lg-drop) !important;
+}
+.full-motion [class*="popout_"]:not([class*="popoutHeader"]),
+.full-motion [class*="userPopoutOuter_"] {
+  animation: lg-pop 0.38s var(--lg-spring) both;
+}
+[class*="backdrop_"] {
+  background: rgba(7, 7, 7, 0.45) !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.full-motion [class*="focusLock_"] [role="dialog"] {
+  animation: lg-pop-center 0.45s var(--lg-spring) both;
+}
+
+/* the full-window settings modal: a big glass sheet over the canvas */
+[role="dialog"]:has(aside[class*="sidebar_"] nav) {
+  background: var(--lg-glass), rgba(7, 7, 7, 0.82) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(var(--lg-sat));
+  backdrop-filter: blur(40px) saturate(var(--lg-sat));
+}
+.full-motion [role="dialog"]:has(aside[class*="sidebar_"] nav) {
+  animation: lg-pop-center 0.45s var(--lg-spring) both;
+}
+[role="dialog"]:has(aside[class*="sidebar_"] nav) :is([class*="content_"], [class*="contentHeader_"], [class*="contentBody_"]) {
+  background: transparent !important;
+}
+[role="dialog"]:has(aside[class*="sidebar_"] nav) [class*="contentHeader_"] {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+[role="dialog"] aside[class*="sidebar_"]:has(nav) {
+  background: rgba(255, 255, 255, 0.03) !important;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06);
+}
+[class*="sectionList_"] [class*="item_"] {
+  border-radius: 9px !important;
+  transition: background 0.22s var(--lg-ease), transform 0.4s var(--lg-spring) !important;
+}
+[class*="sectionList_"] [class*="item_"]:hover {
+  background: var(--lg-fill-hover) !important;
+  transform: translateX(3px);
+}
+[class*="sectionList_"] [class*="itemContainer_"] > [class*="item_"][class*="active_"] {
+  background:
+    var(--lg-select-bg) !important;
+  box-shadow: var(--lg-select-shadow) !important;
+  color: #fff !important;
+}
+[class*="sectionList_"] [class*="item_"][class*="active_"]:not([class*="itemContainer_"] > *) {
+  background: var(--lg-fill-hover) !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+
+[role="dialog"] :is([class*="card_"], .vc-addon-card, .vc-plugin-card, [class*="vc-settings-card"], [class*="accountProfileCard_"]) {
+  background: var(--lg-surface), var(--lg-fill) !important;
+  border: none !important;
+  border-radius: 16px !important;
+  box-shadow: var(--lg-rim) !important;
+}
+
+/* ==========================================================================
+   Voice and badges
+   ========================================================================== */
+
+html.full-motion [class*="avatarSpeaking_"] {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 14px -2px rgba(255, 255, 255, 0.5) !important;
+}
+
+
+/* ==========================================================================
+   Scrollbars and motion (Steam's)
+   ========================================================================== */
+
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent !important; }
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: rgba(255, 255, 255, 0.18);
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.34); }
+
+@keyframes lg-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes lg-pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.94); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@keyframes lg-pop-center {
+  from { opacity: 0; transform: scale(0.92); filter: blur(8px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@keyframes lg-shimmer {
+  0%   { transform: translateX(-120%); }
+  35%, 100% { transform: translateX(120%); }
+}
+
+html.reduce-motion [class*="bg__"]::before { animation: none !important; }

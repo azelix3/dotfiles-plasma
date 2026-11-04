@@ -1,0 +1,85 @@
+[global]
+queue_mode = "sequential"
+rotation_secs = 0
+audio_fade_ms = 500
+mute_when_other_audio = false
+audio_capture_enabled = true
+manual_muted = false
+wallpaper_filter_json = '{"filters":[],"filter_logics":[]}'
+wallpaper_sorts = []
+wallpaper_skip_types = []
+wallpaper_filter_tags = []
+wallpaper_skip_content_ratings = []
+wallpaper_hidden_filter = "exclude"
+wallpaper_hidden_library_ids = []
+plugin_update_notifications = true
+duplicate_renderers_for_same_wallpaper = false
+pointer_forwarding_enabled = true
+autostart_enabled = false
+hide_tray_icon = false
+debug_logging_enabled = false
+
+[global.renderer]
+enable_audio = true
+volume = 100
+
+[global.layout]
+fillmode = "preserve_aspect_crop"
+align = "center"
+rotation = "normal"
+
+[global.auto_replay]
+any_window_scope = "current_display"
+focused_scope = "current_display"
+maximized_scope = "current_display"
+fullscreen_scope = "current_display"
+any_window = "none"
+focused = "none"
+maximized = "none"
+fullscreen = "pause"
+session_locked = "stop"
+session_inactive = "stop"
+gamemode = "none"
+on_battery = "none"
+resume_delay_ms = 250
+
+[global.auto_replay.window_exclusions]
+application_ids = []
+titles = []
+application_id_patterns = []
+title_patterns = []
+
+[global.pause_effect]
+kind = "none"
+
+[global.pause_effect.blur]
+radius = 30
+
+[global.transition]
+kind = "none"
+duration_ms = 500
+angle = 0
+
+[global.transition.origin]
+x = 50
+y = 50
+
+[plugin.waywallen-video]
+hwdec = "auto"
+enable_audio = "true"
+loop_file = "inf"
+resolution = "-2"
+fps = "30"
+render_node = ""
+volume = "100"
+custom_extent = "1080"
+
+[plugin.waywallen-image]
+resolution = "-2"
+fps = "30"
+render_node = ""
+custom_extent = "1080"
+
+[display]
+
+[canvas]

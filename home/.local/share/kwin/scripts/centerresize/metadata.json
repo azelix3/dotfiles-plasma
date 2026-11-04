@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "azel" }],
+        "Description": "Modifier + right-drag from the middle of a window resizes width and height together",
+        "Id": "centerresize",
+        "License": "GPL-2.0+",
+        "Name": "Center Resize",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}
